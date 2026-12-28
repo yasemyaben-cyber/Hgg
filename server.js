@@ -20,6 +20,22 @@ const games = { satranc: chess };   // yeni oyunlar buraya eklenir
 const rooms = new Map();
 let botName = '';
 
+// Profil istatistikleri: Railway Volume bağlıysa orada kalıcı olur
+const fs = require('fs');
+const FILE = `${process.env.RAILWAY_VOLUME_MOUNT_PATH || __dirname}/stats.json`;
+let stats = {};
+try { stats = JSON.parse(fs.readFileSync(FILE)); }
+catch (e) { if (e.code !== 'ENOENT') { console.error('stats.json okunamadı:', e.message); process.exit(1); } }
+const statsOf = id => stats[id] || { win: 0, lose: 0, draw: 0 };
+
+function record(room, result) {
+  room.players.forEach((p, seat) => {
+    const s = stats[p.id] = statsOf(p.id);
+    s[result.winner === null ? 'draw' : result.winner === seat ? 'win' : 'lose']++;
+  });
+  fs.writeFile(FILE, JSON.stringify(stats), e => e && console.error(e.message));
+}
+
 // Telegram initData imza kontrolü
 function verify(initData) {
   const p = new URLSearchParams(initData);
@@ -44,11 +60,16 @@ io.use((socket, next) => {
 function broadcast(room) {
   room.touched = Date.now();
   const game = games[room.type];
+  const view = game.view(room.state, room.resigned);
+  if (view.over && room.players.length === 2 && !room.recorded) {
+    room.recorded = true;
+    record(room, view.result);
+  }
   io.to(room.code).emit('state', {
     code: room.code,
     link: `https://t.me/${botName}?start=${room.code}`,
     players: room.players,
-    ...game.view(room.state, room.resigned)
+    ...view
   });
 }
 
@@ -90,6 +111,9 @@ io.on('connection', socket => {
     if (games[room.type].move(room.state, seat, move)) broadcast(room);
   });
 
+  socket.on('profile', reply => typeof reply === 'function' && reply(statsOf(me.id)));
+  socket.on('leave', () => { socket.leave(socket.roomCode); socket.roomCode = null; });
+
   socket.on('resign', () => {
     const room = current();
     if (!room || room.players.length < 2 || room.resigned !== undefined) return;
@@ -103,6 +127,7 @@ io.on('connection', socket => {
     if (!room || !games[room.type].view(room.state, room.resigned).over) return;
     room.state = games[room.type].create();
     delete room.resigned;
+    delete room.recorded;
     room.players.reverse();   // renkler değişir
     broadcast(room);
   });
