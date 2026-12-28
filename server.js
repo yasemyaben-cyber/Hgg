@@ -1,0 +1,160 @@
+const express = require('express');
+const http = require('http');
+const crypto = require('crypto');
+const { Server } = require('socket.io');
+const chess = require('./chess-game');
+
+const TOKEN = process.env.BOT_TOKEN;
+const URL_ = process.env.PUBLIC_URL ||
+  (process.env.RAILWAY_PUBLIC_DOMAIN && `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`);
+if (!TOKEN || !URL_) {
+  console.error('BOT_TOKEN ve PUBLIC_URL (veya Railway domain) gerekli.');
+  process.exit(1);
+}
+
+const app = express();
+app.get('/', (req, res) => res.sendFile(__dirname + '/index.html'));
+const server = http.createServer(app);
+const io = new Server(server);
+const games = { satranc: chess };   // yeni oyunlar buraya eklenir
+const rooms = new Map();
+let botName = '';
+
+// Telegram initData imza kontrolü
+function verify(initData) {
+  const p = new URLSearchParams(initData);
+  const hash = p.get('hash') || '';
+  p.delete('hash');
+  const data = [...p].map(([k, v]) => `${k}=${v}`).sort().join('\n');
+  const key = crypto.createHmac('sha256', 'WebAppData').update(TOKEN).digest();
+  const sign = crypto.createHmac('sha256', key).update(data).digest('hex');
+  if (sign.length !== hash.length ||
+      !crypto.timingSafeEqual(Buffer.from(sign), Buffer.from(hash))) return null;
+  if (Date.now() / 1000 - Number(p.get('auth_date')) > 86400) return null;
+  return JSON.parse(p.get('user') || 'null');
+}
+
+io.use((socket, next) => {
+  const user = verify(socket.handshake.auth.initData || '');
+  if (!user) return next(new Error('auth'));
+  socket.user = { id: user.id, name: user.first_name };
+  next();
+});
+
+function broadcast(room) {
+  room.touched = Date.now();
+  const game = games[room.type];
+  io.to(room.code).emit('state', {
+    code: room.code,
+    link: `https://t.me/${botName}?start=${room.code}`,
+    players: room.players,
+    ...game.view(room.state, room.resigned)
+  });
+}
+
+io.on('connection', socket => {
+  const me = socket.user;
+  const current = () => rooms.get(socket.roomCode);
+
+  function enter(room) {
+    if (!room.players.some(p => p.id === me.id)) {
+      if (room.players.length >= games[room.type].seats)
+        return socket.emit('problem', 'Bu masa dolu.');
+      room.players.push(me);
+    }
+    if (socket.roomCode) socket.leave(socket.roomCode);
+    socket.roomCode = room.code;
+    socket.join(room.code);
+    broadcast(room);
+  }
+
+  socket.on('create', type => {
+    if (!Object.hasOwn(games, type)) return;
+    const code = crypto.randomBytes(4).toString('hex');
+    const room = { code, type, players: [], state: games[type].create() };
+    rooms.set(code, room);
+    enter(room);
+  });
+
+  socket.on('join', code => {
+    const room = rooms.get(String(code));
+    if (room) enter(room);
+    else socket.emit('problem', 'Masa bulunamadı. Yeni bir masa kur.');
+  });
+
+  socket.on('move', move => {
+    const room = current();
+    if (!room || room.resigned !== undefined) return;
+    const seat = room.players.findIndex(p => p.id === me.id);
+    if (room.players.length < 2 || seat < 0) return;
+    if (games[room.type].move(room.state, seat, move)) broadcast(room);
+  });
+
+  socket.on('resign', () => {
+    const room = current();
+    if (!room || room.players.length < 2 || room.resigned !== undefined) return;
+    if (games[room.type].view(room.state).over) return;
+    room.resigned = room.players.findIndex(p => p.id === me.id);
+    broadcast(room);
+  });
+
+  socket.on('rematch', () => {
+    const room = current();
+    if (!room || !games[room.type].view(room.state, room.resigned).over) return;
+    room.state = games[room.type].create();
+    delete room.resigned;
+    room.players.reverse();   // renkler değişir
+    broadcast(room);
+  });
+});
+
+setInterval(() => {
+  for (const [code, r] of rooms)
+    if (Date.now() - r.touched > 6 * 3600e3) rooms.delete(code);
+}, 600e3);
+
+// Bot (long polling)
+async function tg(method, body) {
+  const res = await fetch(`https://api.telegram.org/bot${TOKEN}/${method}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {})
+  });
+  const json = await res.json();
+  if (!json.ok) throw new Error(json.description);
+  return json.result;
+}
+
+async function bot() {
+  let offset = 0;
+  while (!botName) {
+    try {
+      botName = (await tg('getMe')).username;
+      await tg('deleteWebhook');
+    } catch (e) {
+      console.error(e.message);
+      await new Promise(r => setTimeout(r, 3000));
+    }
+  }
+  for (;;) {
+    try {
+      for (const u of await tg('getUpdates', { offset, timeout: 30 })) {
+        offset = u.update_id + 1;
+        const m = u.message;
+        if (!m?.text?.startsWith('/start') || m.chat.type !== 'private') continue;
+        const code = m.text.split(' ')[1];
+        const url = code ? `${URL_}/?room=${encodeURIComponent(code)}` : URL_;
+        await tg('sendMessage', {
+          chat_id: m.chat.id,
+          text: code ? 'Bir masaya davet edildin.' : 'Oyun salonuna hoş geldin.',
+          reply_markup: { inline_keyboard: [[{ text: code ? 'Masaya otur' : 'Oyunları aç', web_app: { url } }]] }
+        });
+      }
+    } catch (e) {
+      console.error(e.message);
+      await new Promise(r => setTimeout(r, 3000));
+    }
+  }
+}
+
+server.listen(process.env.PORT || 3000, () => bot());
