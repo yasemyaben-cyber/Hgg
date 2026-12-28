@@ -17,6 +17,12 @@ module.exports = {
     else if (game.isCheckmate()) result = { winner: game.turn() === 'w' ? 1 : 0 };
     else if (game.isDraw()) result = { winner: null };
     return {
+      ply: game.history().length,
+      last: game.history({ verbose: true }).slice(-1).map(m => ({
+        from: m.from, to: m.to, captured: m.captured && (m.color === 'w' ? 'b' : 'w') + m.captured,
+        // geçerken almada yenen piyon hedef karede değildir
+        at: m.flags.includes('e') ? m.to[0] + m.from[1] : m.to
+      }))[0] || null,
       board: game.board().map(row => row.map(p => p && p.color + p.type)),
       turn: game.turn() === 'w' ? 0 : 1,
       check: game.inCheck(),

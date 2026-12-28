@@ -59,9 +59,23 @@ h1{font-size:40px;text-shadow:0 1px 0 #e8a421,0 2px 0 #d28d12,0 3px 0 #b87708,0 
 .w span{text-shadow:0 1px 0 #ccc,0 2px 0 #999,0 3px 0 #555,0 8px 6px #0008}
 #table button{box-shadow:0 6px 0 #0007,0 10px 18px #0006}#table button:active{transform:translateY(4px);box-shadow:0 2px 0 #0007}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+body{background-attachment:scroll}
+body::before{animation:none}
+body.playing::before{display:none}
+body.playing h1{display:none}
+button,.sq{touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+#table{max-width:min(100%,68vh);margin:auto}
+#board{transform:rotateX(18deg);transform-style:flat;grid-template-rows:repeat(8,1fr);aspect-ratio:1}
+.sq{position:relative;transform-style:flat;aspect-ratio:auto;min-width:0;min-height:0}
+.pc{position:absolute;left:4%;bottom:8%;width:92%;height:118%;overflow:visible;pointer-events:none;z-index:2;transform-origin:50% 90%}
+.target:empty::after{content:"";width:30%;height:30%;border-radius:50%;background:#1f7a5ccc}
+.target:empty{box-shadow:none}
+.boom{position:absolute;inset:-20%;border-radius:50%;background:radial-gradient(#fff,#ffd36b 35%,#ff5a2000 70%);z-index:3;pointer-events:none}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gw"><stop offset="0" stop-color="#e9dcc0"/><stop offset=".35" stop-color="#ffffff"/><stop offset="1" stop-color="#a8916a"/></linearGradient><linearGradient id="gb"><stop offset="0" stop-color="#2b2b33"/><stop offset=".35" stop-color="#6d6d7c"/><stop offset="1" stop-color="#08080c"/></linearGradient></defs></svg>
 <main>
 <h1>Oyun Salonu</h1>
 <div class="hero" aria-hidden="true"><div class="die"><i>⚀</i><i>⚁</i><i>⚂</i><i>⚃</i><i>⚄</i><i>⚅</i></div><div class="die"><i>⚀</i><i>⚁</i><i>⚂</i><i>⚃</i><i>⚄</i><i>⚅</i></div></div>
@@ -104,15 +118,30 @@ $('invite').onclick = () => tg.openTelegramLink(
 $('resign').onclick = () => tg.showConfirm('Pes etmek istiyor musun?', ok => ok && socket.emit('resign'));
 $('rematch').onclick = () => socket.emit('rematch');
 
+const shapes = {
+  p: '<circle cx="22.5" cy="22" r="7"/><path d="M17 29h11l-2 4 5 16H14l5-16z"/>',
+  r: '<path d="M11 14h6v5h3v-5h5v5h3v-5h6v11l-5 4 2 20H14l2-20-5-4z"/>',
+  n: '<path d="M14 49c0-10 9-14 9-20l-9 4-5-5 10-13 3-7 4 6c9 3 10 15 6 35z"/>',
+  b: '<circle cx="22.5" cy="10" r="3"/><path d="M22.5 13c12 9 10 17 3 22l6 14h-18l6-14c-7-5-9-13 3-22z"/>',
+  q: '<path d="M9 15l7 10 6.5-14 6.500 14 7-10-5 20 1 14H14l1-14z"/><circle cx="9" cy="14" r="3"/><circle cx="22.500" cy="10" r="3"/><circle cx="36" cy="14" r="3"/>',
+  k: '<path d="M20 3h5v5h5v5h-5v6h-5v-6h-5V8h5z"/><path d="M12 22c6-6 15-6 21 0l-5 14 4 13H13l4-13z"/>'
+};
+const piece = code => `<svg class="pc" viewBox="0 0 45 60"><ellipse cx="24" cy="56" rx="17" ry="4" fill="#0006"/>
+  <g fill="url(#g${code[0]})" stroke="${code[0] === 'w' ? '#5a4526' : '#b9b9cc'}" stroke-width="1" stroke-linejoin="round">${shapes[code[1]]}<path d="M8 56v-4l5-4h19l5 4v4z"/></g></svg>`;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cells = {};
+let seenPly = null;
+
 function draw() {
-  const seat = state.players.findIndex(p => p.id === tg.initDataUnsafe.user.id);
+  const me = tg.initDataUnsafe.user.id;
+  const seat = state.players.findIndex(p => p.id === me);
   const full = state.players.length === 2;
   const mine = full && !state.over && state.turn === seat;
+  document.body.classList.add('playing');
   $('lobby').hidden = true; document.querySelector('.hero').hidden = true; $('table').hidden = false;
   $('invite').hidden = full;
   $('resign').hidden = !full || state.over;
   $('rematch').hidden = !state.over;
-
   const rival = state.players[1 - seat]?.name;
   $('msg').textContent = !full ? 'Rakip bekleniyor.'
     : state.over ? (state.result.winner === null ? 'Berabere.' : state.result.winner === seat ? 'Kazandın!' : 'Kaybettin.')
@@ -121,21 +150,50 @@ function draw() {
   const board = $('board'); board.replaceChildren();
   for (let i = 0; i < 64; i++) {
     const n = seat === 1 ? 63 - i : i, r = n >> 3, f = n % 8;
-    const name = 'abcdefgh'[f] + (8 - r), piece = state.board[r][f];
-    const el = document.createElement('div');
-    el.className = 'sq' + ((r + f) % 2 ? ' dark' : '') + (piece?.[0] === 'w' ? ' w' : '') +
-      (name === selected ? ' sel' : '') +
-      (state.moves.some(([a, b]) => a === selected && b === name) ? ' target' : '');
-    if (piece) el.appendChild(document.createElement('span')).textContent = glyph[piece[1]] + '\uFE0E';
+    const name = 'abcdefgh'[f] + (8 - r), p = state.board[r][f];
+    const el = cells[name] = document.createElement('div');
+    const target = state.moves.some(([a, b]) => a === selected && b === name);
+    el.className = 'sq' + ((r + f) % 2 ? ' dark' : '') + (name === selected ? ' sel' : '') + (target ? ' target' : '');
+    if (p) el.innerHTML = piece(p);
     el.onclick = () => {
       if (!mine) return;
-      if (state.moves.some(([a, b]) => a === selected && b === name)) {
-        socket.emit('move', { from: selected, to: name }); selected = null;
-      } else selected = state.moves.some(([a]) => a === name) ? name : null;
+      if (target) { socket.emit('move', { from: selected, to: name }); selected = null; }
+      else selected = state.moves.some(([a]) => a === name) ? name : null;
       draw();
     };
     board.append(el);
   }
+  if (seenPly !== null && state.ply === seenPly + 1 && state.last && !calm) animate(state.last);
+  seenPly = state.ply;
+}
+
+function animate({ from, to, captured, at }) {
+  const a = cells[from], b = cells[to], mover = b.querySelector('.pc');
+  const dx = a.offsetLeft - b.offsetLeft, dy = a.offsetTop - b.offsetTop;
+  a.style.zIndex = b.style.zIndex = 5;
+  mover.animate([
+    { transform: `translate(${dx}px,${dy}px)` },
+    { transform: `translate(${dx / 2}px,${dy / 2 - 24}px) scale(1.25)`, offset: .6 },
+    { transform: 'none' }
+  ], { duration: 320, easing: 'ease-in' });
+  if (!captured) return;
+  const cell = cells[at];
+  cell.style.zIndex = 4;
+  cell.insertAdjacentHTML('beforeend', piece(captured));
+  const victim = cell.lastElementChild;
+  const side = dx > 0 ? -1 : 1;   // saldırının geldiği yönün tersine uçar
+  const w = $('board').offsetWidth;
+  victim.animate([
+    { transform: 'none', opacity: 1 },
+    { transform: `translate(${side * w * .45}px,${-w * .35}px) rotate(${side * 420}deg) scale(1.5)`, opacity: 1, offset: .55 },
+    { transform: `translate(${side * w}px,${w * .2}px) rotate(${side * 900}deg) scale(.6)`, opacity: 0 }
+  ], { duration: 800, delay: 280, easing: 'ease-out', fill: 'both' }).onfinish = () => victim.remove();
+  setTimeout(() => {
+    const boom = document.createElement('div'); boom.className = 'boom'; cell.append(boom);
+    boom.animate([{ transform: 'scale(.2)', opacity: 1 }, { transform: 'scale(1.7)', opacity: 0 }], 350).onfinish = () => boom.remove();
+    $('table').animate([0, -8, 7, -4, 0].map(x => ({ transform: `translateX(${x}px)` })), 260);
+    tg.HapticFeedback?.impactOccurred('heavy');
+  }, 280);
 }
 </script>
 </body>
