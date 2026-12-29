@@ -17,6 +17,8 @@ function move(g, seat, m) {
     const liar = g.last.cards.some(c => c !== g.table && c !== 'J');
     const loser = liar ? g.last.seat : seat;
     const out = randomInt(g.cups[loser]) === 0;   // kalan fincanların biri tuzlu
+    // yalancıysa attığı kartlar eline geri döner
+    if (liar) g.hands[loser].push(...g.last.cards);
     if (out) { g.alive[loser] = false; g.outOrder.push(loser); } else g.cups[loser]--;
     g.reveal = { id: ++g.seq, caller: seat, accused: g.last.seat, cards: g.last.cards, table: g.table, liar, loser, out };
     // el ve masa kartı korunur; yalnızca oynayacak kart kalmayınca yeniden dağıtılır
