@@ -88,20 +88,17 @@ body.playing #openProfile{display:none}
 h1{padding:0 56px}
 .dust{position:absolute;left:30%;bottom:6%;width:40%;height:18%;border-radius:50%;background:#fff3d0;opacity:0;pointer-events:none;z-index:1}
 .pc{will-change:transform}.pc svg{display:block;width:100%;height:100%;overflow:visible}
-#tv{display:grid;grid-template-columns:repeat(6,1fr) .8fr repeat(6,1fr);grid-template-rows:auto auto;row-gap:18px;padding:8px;border:8px solid #6b3f22;border-radius:14px;background:#2f6b52;box-shadow:0 8px 0 #3d210f,0 16px 26px #000a}
-.pt{position:relative;display:flex;flex-direction:column;align-items:center;height:min(40vw,180px);min-width:0;cursor:pointer}
-.pt::before{content:"";position:absolute;inset:0 8%;background:#e8d5ae;clip-path:polygon(0 0,100% 0,50% 88%)}
-.pt.odd::before{background:#b5523b}
-.low{flex-direction:column-reverse}.low::before{transform:scaleY(-1)}
-.bar{background:#6b3f22;border-radius:4px}.bar::before{display:none}
-.ck{position:relative;z-index:1;width:94%;max-width:34px;aspect-ratio:1;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;box-shadow:inset 0 0 0 3px #0003,inset 0 0 0 6px #fff3,0 3px 4px #0008}
-.c0{background:#f7f0dc;color:#333}.c1{background:#26262e;color:#fff}
-.pick .ck:last-child{outline:3px solid #ffd36b}
-.to{background:#ffd36b55;border-radius:6px}
-#off{grid-column:1/-1;padding:8px;border-radius:8px;background:#0005;font-weight:800;cursor:pointer}
-#dice{display:flex;justify-content:center;gap:12px;margin:18px 0 4px;min-height:46px}
-.d{width:46px;height:46px;padding:6px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);background:#fffaf0;border-radius:10px;box-shadow:0 4px 0 #b9a883}
-.d i{width:8px;height:8px;border-radius:50%;background:#222;place-self:center}.d.used{opacity:.35}
+#table.wide{max-width:100%}
+.tile{display:inline-flex;align-items:center;justify-content:center;width:21px;height:30px;font:800 13px Nunito,sans-serif;font-style:normal;background:linear-gradient(#fffdf4,#eadfc0);border-radius:4px;box-shadow:0 2px 0 #9c8a62;flex:none}
+.seats,.mid{display:flex;gap:6px;justify-content:space-between;margin-bottom:8px;font-size:12px}
+.seats>div,.mid>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border-radius:10px;background:#0005}
+.seats .now{outline:2px solid #ffd36b}
+.melds{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-content:flex-start;min-height:90px;max-height:30vh;overflow:auto;padding:8px;margin-bottom:8px;border-radius:12px;background:#17503c}
+.melds>div{display:flex;gap:1px}
+.rack{display:grid;grid-template-columns:repeat(16,1fr);gap:6px 1px;padding:6px 3px;border-radius:10px;background:#8a5a32;box-shadow:0 6px 0 #4a2d16}
+.rack i{width:100%;height:34px;cursor:pointer}.slot{display:block;border-radius:4px;background:#0003}.rack .up{transform:translateY(-6px);outline:2px solid #ffd36b}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+#table .acts button{margin:0;padding:10px 4px;font-size:14px}.acts button:disabled{opacity:.4}
 </style>
 </head>
 <body>
@@ -112,7 +109,7 @@ h1{padding:0 56px}
 <div class="hero" aria-hidden="true"><div class="die"><i>⚀</i><i>⚁</i><i>⚂</i><i>⚃</i><i>⚄</i><i>⚅</i></div><div class="die"><i>⚀</i><i>⚁</i><i>⚂</i><i>⚃</i><i>⚄</i><i>⚅</i></div></div>
 <p id="msg" role="status">Bağlanıyor…</p>
 <div id="lobby">
-<button class="card play" data-game="satranc"><svg viewBox="0 0 320 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="0" y="0" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="40" y="0" width="40" height="25" rx="0" fill="#a8743f" /><rect x="80" y="0" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="120" y="0" width="40" height="25" rx="0" fill="#a8743f" /><rect x="160" y="0" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="200" y="0" width="40" height="25" rx="0" fill="#a8743f" /><rect x="240" y="0" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="280" y="0" width="40" height="25" rx="0" fill="#a8743f" /><rect x="0" y="25" width="40" height="25" rx="0" fill="#a8743f" /><rect x="40" y="25" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="80" y="25" width="40" height="25" rx="0" fill="#a8743f" /><rect x="120" y="25" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="160" y="25" width="40" height="25" rx="0" fill="#a8743f" /><rect x="200" y="25" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="240" y="25" width="40" height="25" rx="0" fill="#a8743f" /><rect x="280" y="25" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="0" y="50" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="40" y="50" width="40" height="25" rx="0" fill="#a8743f" /><rect x="80" y="50" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="120" y="50" width="40" height="25" rx="0" fill="#a8743f" /><rect x="160" y="50" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="200" y="50" width="40" height="25" rx="0" fill="#a8743f" /><rect x="240" y="50" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="280" y="50" width="40" height="25" rx="0" fill="#a8743f" /><rect x="0" y="75" width="40" height="25" rx="0" fill="#a8743f" /><rect x="40" y="75" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="80" y="75" width="40" height="25" rx="0" fill="#a8743f" /><rect x="120" y="75" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="160" y="75" width="40" height="25" rx="0" fill="#a8743f" /><rect x="200" y="75" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="240" y="75" width="40" height="25" rx="0" fill="#a8743f" /><rect x="280" y="75" width="40" height="25" rx="0" fill="#e8d5ae" /><text x="90" y="78" text-anchor="middle" font-size="66" fill="#222" stroke="#fff" stroke-width="1.5">♚&#xFE0E;</text><text x="160" y="78" text-anchor="middle" font-size="82" fill="#fff" stroke="#222" stroke-width="1.5">♞&#xFE0E;</text><text x="230" y="78" text-anchor="middle" font-size="66" fill="#222" stroke="#fff" stroke-width="1.5">♛&#xFE0E;</text></svg><b>Satranç</b><small>Masa kur, arkadaşını çağır</small></button><button class="card play" data-game="tavla"><svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="0" y="0" width="160" height="100" rx="0" fill="#6b3f22" /><path d="M8 0h22l-11 46z" fill="#c0392b"/><path d="M8 100h22l-11-46z" fill="#e8d5ae"/><path d="M32 0h22l-11 46z" fill="#e8d5ae"/><path d="M32 100h22l-11-46z" fill="#c0392b"/><path d="M56 0h22l-11 46z" fill="#c0392b"/><path d="M56 100h22l-11-46z" fill="#e8d5ae"/><path d="M80 0h22l-11 46z" fill="#e8d5ae"/><path d="M80 100h22l-11-46z" fill="#c0392b"/><path d="M104 0h22l-11 46z" fill="#c0392b"/><path d="M104 100h22l-11-46z" fill="#e8d5ae"/><path d="M128 0h22l-11 46z" fill="#e8d5ae"/><path d="M128 100h22l-11-46z" fill="#c0392b"/><circle cx="43" cy="14" r="10" fill="#222" stroke="#0005" stroke-width="2"/><circle cx="43" cy="32" r="10" fill="#222" stroke="#0005" stroke-width="2"/><circle cx="115" cy="86" r="10" fill="#fff" stroke="#0005" stroke-width="2"/><circle cx="115" cy="68" r="10" fill="#fff" stroke="#0005" stroke-width="2"/><rect x="66" y="38" width="24" height="24" rx="5" fill="#fff" /><circle cx="72" cy="44" r="2" fill="#222" stroke="#0005" stroke-width="2"/><circle cx="78" cy="50" r="2" fill="#222" stroke="#0005" stroke-width="2"/><circle cx="84" cy="56" r="2" fill="#222" stroke="#0005" stroke-width="2"/></svg><b>Tavla</b><small>Masa kur, zar at</small></button><div class="card soon"><svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="0" y="0" width="160" height="100" rx="0" fill="#f6f1df" /><rect x="0" y="0" width="62" height="42" rx="0" fill="#c0392b" /><circle cx="31" cy="21" r="11" fill="#fff" stroke="#0005" stroke-width="2"/><circle cx="31" cy="21" r="6" fill="#c0392b" stroke="#0005" stroke-width="2"/><rect x="98" y="0" width="62" height="42" rx="0" fill="#2e8b57" /><circle cx="129" cy="21" r="11" fill="#fff" stroke="#0005" stroke-width="2"/><circle cx="129" cy="21" r="6" fill="#2e8b57" stroke="#0005" stroke-width="2"/><rect x="0" y="58" width="62" height="42" rx="0" fill="#2868b0" /><circle cx="31" cy="79" r="11" fill="#fff" stroke="#0005" stroke-width="2"/><circle cx="31" cy="79" r="6" fill="#2868b0" stroke="#0005" stroke-width="2"/><rect x="98" y="58" width="62" height="42" rx="0" fill="#e2a91f" /><circle cx="129" cy="79" r="11" fill="#fff" stroke="#0005" stroke-width="2"/><circle cx="129" cy="79" r="6" fill="#e2a91f" stroke="#0005" stroke-width="2"/><path d="M62 42h36L80 50z" fill="#2e8b57"/><path d="M98 42v16L80 50z" fill="#e2a91f"/><path d="M98 58H62l18-8z" fill="#2868b0"/><path d="M62 58V42l18 8z" fill="#c0392b"/></svg><b>Ludo</b><small>Yakında</small></div><div class="card soon"><svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="0" y="0" width="160" height="100" rx="0" fill="#1d6b52" /><g transform="translate(30 30) rotate(-12)"><rect x="2" y="3" width="30" height="44" rx="5" fill="#0005" /><rect x="0" y="0" width="30" height="44" rx="5" fill="#fbf5e2" /><text x="15" y="21" text-anchor="middle" font-size="18" font-weight="800" fill="#c0392b">7</text><circle cx="15" cy="32" r="4" fill="#c0392b" stroke="#0005" stroke-width="2"/></g><g transform="translate(64 24) rotate(0)"><rect x="2" y="3" width="30" height="44" rx="5" fill="#0005" /><rect x="0" y="0" width="30" height="44" rx="5" fill="#fbf5e2" /><text x="15" y="21" text-anchor="middle" font-size="18" font-weight="800" fill="#c0392b">8</text><circle cx="15" cy="32" r="4" fill="#c0392b" stroke="#0005" stroke-width="2"/></g><g transform="translate(100 26) rotate(12)"><rect x="2" y="3" width="30" height="44" rx="5" fill="#0005" /><rect x="0" y="0" width="30" height="44" rx="5" fill="#fbf5e2" /><text x="15" y="21" text-anchor="middle" font-size="18" font-weight="800" fill="#c0392b">9</text><circle cx="15" cy="32" r="4" fill="#c0392b" stroke="#0005" stroke-width="2"/></g></svg><b>Okey</b><small>Yakında</small></div><div class="card soon"><svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="0" y="0" width="160" height="100" rx="0" fill="#1e4e78" /><g transform="translate(10 30) rotate(0)"><rect x="2" y="3" width="30" height="44" rx="5" fill="#0005" /><rect x="0" y="0" width="30" height="44" rx="5" fill="#fbf5e2" /><text x="15" y="21" text-anchor="middle" font-size="18" font-weight="800" fill="#222">10</text><circle cx="15" cy="32" r="4" fill="#222" stroke="#0005" stroke-width="2"/></g><g transform="translate(39 30) rotate(0)"><rect x="2" y="3" width="30" height="44" rx="5" fill="#0005" /><rect x="0" y="0" width="30" height="44" rx="5" fill="#fbf5e2" /><text x="15" y="21" text-anchor="middle" font-size="18" font-weight="800" fill="#222">11</text><circle cx="15" cy="32" r="4" fill="#222" stroke="#0005" stroke-width="2"/></g><g transform="translate(68 30) rotate(0)"><rect x="2" y="3" width="30" height="44" rx="5" fill="#0005" /><rect x="0" y="0" width="30" height="44" rx="5" fill="#fbf5e2" /><text x="15" y="21" text-anchor="middle" font-size="18" font-weight="800" fill="#222">12</text><circle cx="15" cy="32" r="4" fill="#222" stroke="#0005" stroke-width="2"/></g><g transform="translate(97 30) rotate(0)"><rect x="2" y="3" width="30" height="44" rx="5" fill="#0005" /><rect x="0" y="0" width="30" height="44" rx="5" fill="#fbf5e2" /><text x="15" y="21" text-anchor="middle" font-size="18" font-weight="800" fill="#222">13</text><circle cx="15" cy="32" r="4" fill="#222" stroke="#0005" stroke-width="2"/></g><g transform="translate(126 30) rotate(0)"><rect x="2" y="3" width="30" height="44" rx="5" fill="#0005" /><rect x="0" y="0" width="30" height="44" rx="5" fill="#fbf5e2" /><text x="15" y="21" text-anchor="middle" font-size="18" font-weight="800" fill="#c0392b">1</text><circle cx="15" cy="32" r="4" fill="#c0392b" stroke="#0005" stroke-width="2"/></g><rect x="0" y="66" width="160" height="16" rx="0" fill="#8a5a32" /><rect x="0" y="82" width="160" height="18" rx="0" fill="#6b3f22" /></svg><b>101 Okey</b><small>Yakında</small></div>
+<button class="card play" data-game="satranc"><svg viewBox="0 0 320 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="0" y="0" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="40" y="0" width="40" height="25" rx="0" fill="#a8743f" /><rect x="80" y="0" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="120" y="0" width="40" height="25" rx="0" fill="#a8743f" /><rect x="160" y="0" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="200" y="0" width="40" height="25" rx="0" fill="#a8743f" /><rect x="240" y="0" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="280" y="0" width="40" height="25" rx="0" fill="#a8743f" /><rect x="0" y="25" width="40" height="25" rx="0" fill="#a8743f" /><rect x="40" y="25" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="80" y="25" width="40" height="25" rx="0" fill="#a8743f" /><rect x="120" y="25" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="160" y="25" width="40" height="25" rx="0" fill="#a8743f" /><rect x="200" y="25" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="240" y="25" width="40" height="25" rx="0" fill="#a8743f" /><rect x="280" y="25" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="0" y="50" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="40" y="50" width="40" height="25" rx="0" fill="#a8743f" /><rect x="80" y="50" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="120" y="50" width="40" height="25" rx="0" fill="#a8743f" /><rect x="160" y="50" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="200" y="50" width="40" height="25" rx="0" fill="#a8743f" /><rect x="240" y="50" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="280" y="50" width="40" height="25" rx="0" fill="#a8743f" /><rect x="0" y="75" width="40" height="25" rx="0" fill="#a8743f" /><rect x="40" y="75" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="80" y="75" width="40" height="25" rx="0" fill="#a8743f" /><rect x="120" y="75" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="160" y="75" width="40" height="25" rx="0" fill="#a8743f" /><rect x="200" y="75" width="40" height="25" rx="0" fill="#e8d5ae" /><rect x="240" y="75" width="40" height="25" rx="0" fill="#a8743f" /><rect x="280" y="75" width="40" height="25" rx="0" fill="#e8d5ae" /><text x="90" y="78" text-anchor="middle" font-size="66" fill="#222" stroke="#fff" stroke-width="1.5">♚&#xFE0E;</text><text x="160" y="78" text-anchor="middle" font-size="82" fill="#fff" stroke="#222" stroke-width="1.5">♞&#xFE0E;</text><text x="230" y="78" text-anchor="middle" font-size="66" fill="#222" stroke="#fff" stroke-width="1.5">♛&#xFE0E;</text></svg><b>Satranç</b><small>Masa kur, arkadaşını çağır</small></button><div class="card soon"><svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="0" y="0" width="160" height="100" rx="0" fill="#f6f1df" /><rect x="0" y="0" width="62" height="42" rx="0" fill="#c0392b" /><circle cx="31" cy="21" r="11" fill="#fff" stroke="#0005" stroke-width="2"/><circle cx="31" cy="21" r="6" fill="#c0392b" stroke="#0005" stroke-width="2"/><rect x="98" y="0" width="62" height="42" rx="0" fill="#2e8b57" /><circle cx="129" cy="21" r="11" fill="#fff" stroke="#0005" stroke-width="2"/><circle cx="129" cy="21" r="6" fill="#2e8b57" stroke="#0005" stroke-width="2"/><rect x="0" y="58" width="62" height="42" rx="0" fill="#2868b0" /><circle cx="31" cy="79" r="11" fill="#fff" stroke="#0005" stroke-width="2"/><circle cx="31" cy="79" r="6" fill="#2868b0" stroke="#0005" stroke-width="2"/><rect x="98" y="58" width="62" height="42" rx="0" fill="#e2a91f" /><circle cx="129" cy="79" r="11" fill="#fff" stroke="#0005" stroke-width="2"/><circle cx="129" cy="79" r="6" fill="#e2a91f" stroke="#0005" stroke-width="2"/><path d="M62 42h36L80 50z" fill="#2e8b57"/><path d="M98 42v16L80 50z" fill="#e2a91f"/><path d="M98 58H62l18-8z" fill="#2868b0"/><path d="M62 58V42l18 8z" fill="#c0392b"/></svg><b>Ludo</b><small>Yakında</small></div><div class="card soon"><svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="0" y="0" width="160" height="100" rx="0" fill="#1d6b52" /><g transform="translate(30 30) rotate(-12)"><rect x="2" y="3" width="30" height="44" rx="5" fill="#0005" /><rect x="0" y="0" width="30" height="44" rx="5" fill="#fbf5e2" /><text x="15" y="21" text-anchor="middle" font-size="18" font-weight="800" fill="#c0392b">7</text><circle cx="15" cy="32" r="4" fill="#c0392b" stroke="#0005" stroke-width="2"/></g><g transform="translate(64 24) rotate(0)"><rect x="2" y="3" width="30" height="44" rx="5" fill="#0005" /><rect x="0" y="0" width="30" height="44" rx="5" fill="#fbf5e2" /><text x="15" y="21" text-anchor="middle" font-size="18" font-weight="800" fill="#c0392b">8</text><circle cx="15" cy="32" r="4" fill="#c0392b" stroke="#0005" stroke-width="2"/></g><g transform="translate(100 26) rotate(12)"><rect x="2" y="3" width="30" height="44" rx="5" fill="#0005" /><rect x="0" y="0" width="30" height="44" rx="5" fill="#fbf5e2" /><text x="15" y="21" text-anchor="middle" font-size="18" font-weight="800" fill="#c0392b">9</text><circle cx="15" cy="32" r="4" fill="#c0392b" stroke="#0005" stroke-width="2"/></g></svg><b>Okey</b><small>Yakında</small></div><button class="card play" data-game="okey101"><svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="0" y="0" width="160" height="100" rx="0" fill="#1e4e78" /><g transform="translate(10 30) rotate(0)"><rect x="2" y="3" width="30" height="44" rx="5" fill="#0005" /><rect x="0" y="0" width="30" height="44" rx="5" fill="#fbf5e2" /><text x="15" y="21" text-anchor="middle" font-size="18" font-weight="800" fill="#222">10</text><circle cx="15" cy="32" r="4" fill="#222" stroke="#0005" stroke-width="2"/></g><g transform="translate(39 30) rotate(0)"><rect x="2" y="3" width="30" height="44" rx="5" fill="#0005" /><rect x="0" y="0" width="30" height="44" rx="5" fill="#fbf5e2" /><text x="15" y="21" text-anchor="middle" font-size="18" font-weight="800" fill="#222">11</text><circle cx="15" cy="32" r="4" fill="#222" stroke="#0005" stroke-width="2"/></g><g transform="translate(68 30) rotate(0)"><rect x="2" y="3" width="30" height="44" rx="5" fill="#0005" /><rect x="0" y="0" width="30" height="44" rx="5" fill="#fbf5e2" /><text x="15" y="21" text-anchor="middle" font-size="18" font-weight="800" fill="#222">12</text><circle cx="15" cy="32" r="4" fill="#222" stroke="#0005" stroke-width="2"/></g><g transform="translate(97 30) rotate(0)"><rect x="2" y="3" width="30" height="44" rx="5" fill="#0005" /><rect x="0" y="0" width="30" height="44" rx="5" fill="#fbf5e2" /><text x="15" y="21" text-anchor="middle" font-size="18" font-weight="800" fill="#222">13</text><circle cx="15" cy="32" r="4" fill="#222" stroke="#0005" stroke-width="2"/></g><g transform="translate(126 30) rotate(0)"><rect x="2" y="3" width="30" height="44" rx="5" fill="#0005" /><rect x="0" y="0" width="30" height="44" rx="5" fill="#fbf5e2" /><text x="15" y="21" text-anchor="middle" font-size="18" font-weight="800" fill="#c0392b">1</text><circle cx="15" cy="32" r="4" fill="#c0392b" stroke="#0005" stroke-width="2"/></g><rect x="0" y="66" width="160" height="16" rx="0" fill="#8a5a32" /><rect x="0" y="82" width="160" height="18" rx="0" fill="#6b3f22" /></svg><b>101 Okey</b><small>4 kişi, botlarla da oynanır</small></button>
 <div class="menu"><button id="openTest">✨ Efekt testi</button></div>
 </div>
 <div id="profile" class="panel" hidden>
@@ -124,7 +121,8 @@ h1{padding:0 56px}
 </div>
 <div id="table" hidden>
 <div id="board"></div>
-<div id="tavla" hidden><div id="tv"></div><div id="dice"></div><button class="btn" id="act" hidden></button></div>
+<div id="okey" hidden></div>
+<button class="btn" id="bots" hidden>Botlarla doldur</button>
 <button id="invite">Arkadaşını davet et</button>
 <button id="resign">Pes et</button>
 <button id="rematch">Yeni oyun</button>
@@ -176,9 +174,11 @@ const cells = {};
 let seenPly = null;
 
 function draw() {
-  const tavlaOn = state.type === 'tavla';
-  $('tavla').hidden = !tavlaOn; $('board').hidden = tavlaOn;
-  if (tavlaOn) return drawTavla();
+  const okeyOn = state.type === 'okey101';
+  $('okey').hidden = !okeyOn; $('board').hidden = okeyOn;
+  $('table').classList.toggle('wide', okeyOn);
+  $('bots').hidden = true;
+  if (okeyOn) return drawOkey();
   const me = tg.initDataUnsafe.user.id;
   const seat = state.players.findIndex(p => p.id === me);
   const full = state.players.length === 2;
@@ -278,9 +278,9 @@ $('endClose').onclick = closeEnd;
 
 function menu() {
   closeEnd();
-  demo = ended = false; state = code = selected = null; seenPly = tvPly = tvRolls = tvPick = null;
+  demo = ended = false; state = code = selected = null; seenPly = null;
   document.body.classList.remove('playing');
-  $('tavla').hidden = $('table').hidden = $('profile').hidden = $('testBar').hidden = true;
+  $('bots').hidden = $('table').hidden = $('profile').hidden = $('testBar').hidden = true;
   $('lobby').hidden = false; document.querySelector('.hero').hidden = false;
   $('msg').textContent = 'Bir oyun seç.';
 }
@@ -324,123 +324,14 @@ function demoBoard(ply) {
   $('msg').textContent = 'Efekt testi';
   $('resign').hidden = $('rematch').hidden = $('invite').hidden = true;
 }
+$('bots').onclick = () => socket.emit('bots');
 $('openTest').onclick = () => { demo = true; seenPly = null; $('testBar').hidden = false; demoBoard(0); };
 document.querySelectorAll('[data-fx]').forEach(b => b.onclick = () => {
   if (b.dataset.fx !== 'capture') return showEnd(b.dataset.fx);
   clearTimeout(demoTimer); seenPly = null; demoBoard(0);
   demoTimer = setTimeout(() => demo && demoBoard(1), 700);
 });
-
-let tvRolls = null, tvPly = null, tvPick = null;
-const PIPS = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
-
-function drawTavla() {
-  const id = tg.initDataUnsafe.user.id;
-  const seat = state.players.findIndex(p => p.id === id), me = Math.max(seat, 0);
-  const full = state.players.length === 2;
-  const mine = full && !state.over && state.turn === seat;
-  document.body.classList.add('playing');
-  $('lobby').hidden = true; document.querySelector('.hero').hidden = true; $('table').hidden = false;
-  $('invite').hidden = full;
-  $('resign').hidden = !full || state.over;
-  $('rematch').hidden = !state.over;
-
-  // hamleyi hangi yerden hangi yere canlandıracağımız
-  const m = state.last;
-  const spot = (owner, i) => i === 24 ? 'bar' + (owner === me ? 0 : 1) : i < 0 ? 'off' : 'p' + (owner === me ? i : 23 - i);
-  const moved = m && tvPly !== null && state.ply === tvPly + 1;
-  const top = key => $('tv').querySelector(`[data-k="${key}"] .ck:last-child`) || $('tv').querySelector(`[data-k="${key}"]`);
-  const fromRect = moved && top(spot(m.seat, m.from))?.getBoundingClientRect();
-
-  if (state.moves.every(x => x[0] !== tvPick) || !mine) tvPick = null;
-  const targets = mine ? state.moves.filter(x => x[0] === tvPick).sort((a, b) => a[2] - b[2]) : [];
-  const tv = $('tv'); tv.replaceChildren();
-
-  const cell = (key, cls, groups, from) => {
-    const el = document.createElement('div');
-    const to = key[0] === 'p' ? +key.slice(1) : null;
-    const hit = targets.find(x => x[1] === to);
-    el.dataset.k = key;
-    el.className = cls + (hit ? ' to' : '') + (from !== null && from === tvPick ? ' pick' : '');
-    for (const [n, color] of groups)
-      for (let k = 0; k < Math.min(n, 5); k++) {
-        const c = document.createElement('i'); c.className = 'ck c' + color;
-        if (k === 4 && n > 5) c.textContent = n;
-        el.append(c);
-      }
-    el.onclick = () => {
-      if (hit) { socket.emit('move', { from: tvPick, die: hit[2] }); tvPick = null; }
-      else tvPick = mine && state.moves.some(x => x[0] === from) ? from : null;
-      draw();
-    };
-    tv.append(el);
-  };
-  const point = (i, low) => {
-    const own = state.p[me][i], opp = state.p[1 - me][23 - i];
-    cell('p' + i, 'pt' + (low ? ' low' : '') + (i % 2 ? ' odd' : ''), [own ? [own, me] : [opp, 1 - me]], own ? i : null);
-  };
-  const bar = (who, low) => cell('bar' + who, 'pt bar' + (low ? ' low' : ''),
-    [[state.p[who ? 1 - me : me][24], who ? 1 - me : me]], who ? null : 24);
-  for (let i = 12; i < 18; i++) point(i);
-  bar(1);
-  for (let i = 18; i < 24; i++) point(i);
-  for (let i = 11; i >= 6; i--) point(i, true);
-  bar(0, true);
-  for (let i = 5; i >= 0; i--) point(i, true);
-
-  const out = s => 15 - state.p[s].reduce((a, b) => a + b, 0);
-  const tray = document.createElement('div');
-  const bear = targets.find(x => x[1] === -1);
-  tray.id = 'off'; tray.dataset.k = 'off'; tray.className = bear ? 'to' : '';
-  tray.textContent = (bear ? 'Pulu topla: buraya dokun. ' : '') + `Toplanan: sen ${out(me)}, rakip ${out(1 - me)}`;
-  tray.onclick = () => { if (bear) { socket.emit('move', { from: tvPick, die: bear[2] }); tvPick = null; draw(); } };
-  tv.append(tray);
-
-  const dice = $('dice'); dice.replaceChildren();
-  const left = state.left.slice();
-  const faces = state.dice[0] === state.dice[1] ? Array(state.dice.length * 2).fill(state.dice[0]) : state.dice;
-  for (const v of faces) {
-    const d = document.createElement('div'), at = left.indexOf(v);
-    d.className = 'd' + (at < 0 ? ' used' : ''); if (at >= 0) left.splice(at, 1);
-    for (let k = 0; k < 9; k++) { const dot = document.createElement(PIPS[v].includes(k) ? 'i' : 'b'); d.append(dot); }
-    dice.append(d);
-    if (tvRolls !== null && state.rolls !== tvRolls)
-      d.animate([{ transform: 'translateY(-30px) rotate(-200deg)' }, { transform: 'none' }], { duration: 500, easing: 'ease-out' });
-  }
-
-  const stuck = mine && state.dice.length && !state.moves.length;
-  $('act').hidden = !mine || !(stuck || !state.dice.length);
-  $('act').textContent = stuck ? 'Sırayı geç' : 'Zar at';
-  $('act').onclick = () => socket.emit('move', stuck ? { pass: true } : { roll: true });
-
-  const rival = state.players[1 - me]?.name;
-  $('msg').textContent = !full ? 'Rakip bekleniyor.'
-    : state.over ? (state.result.winner === seat ? 'Kazandın!' : 'Kaybettin.')
-    : !mine ? `${rival} oynuyor…` : stuck ? 'Oynanacak hamle yok.' : state.dice.length ? 'Pulunu seç.' : 'Sıra sende.';
-
-  if (fromRect) {
-    const el = top(spot(m.seat, m.to));
-    if (el) {
-      const r = el.getBoundingClientRect(), dx = fromRect.left - r.left, dy = fromRect.top - r.top;
-      el.style.zIndex = 9;
-      el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 450, easing: 'ease-in-out' });
-      if (m.hit) {   // kırılan pul bara kayar
-        const c = top(spot(1 - m.seat, 24));
-        const q = c.getBoundingClientRect();
-        c.style.zIndex = 8;
-        c.animate([{ transform: `translate(${r.left - q.left}px,${r.top - q.top}px)` }, { transform: 'none' }],
-          { duration: 500, delay: 380, fill: 'backwards', easing: 'ease-in-out' });
-        tg.HapticFeedback?.impactOccurred('medium');
-      }
-    }
-  }
-  tvPly = state.ply; tvRolls = state.rolls;
-
-  if (state.over && !ended) {
-    ended = true;
-    endTimer = setTimeout(() => showEnd(state.result.winner === seat ? 'win' : 'lose'), 900);
-  } else if (!state.over && ended) { ended = false; closeEnd(); }
-}
 </script>
+<script src="/okey-ui.js"></script>
 </body>
 </html>

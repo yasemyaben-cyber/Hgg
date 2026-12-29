@@ -3,7 +3,7 @@ const http = require('http');
 const crypto = require('crypto');
 const { Server } = require('socket.io');
 const chess = require('./chess-game');
-const tavla = require('./tavla-game');
+const okey = require('./okey-game');
 
 const TOKEN = process.env.BOT_TOKEN;
 const URL_ = process.env.PUBLIC_URL ||
@@ -14,10 +14,11 @@ if (!TOKEN || !URL_) {
 }
 
 const app = express();
+app.get('/okey-ui.js', (req, res) => res.sendFile(__dirname + '/okey-ui.js'));
 app.get('/', (req, res) => res.sendFile(__dirname + '/index.html'));
 const server = http.createServer(app);
 const io = new Server(server);
-const games = { satranc: chess, tavla };   // yeni oyunlar buraya eklenir
+const games = { satranc: chess, okey101: okey };   // yeni oyunlar buraya eklenir
 const rooms = new Map();
 let botName = '';
 
@@ -62,17 +63,29 @@ function broadcast(room) {
   room.touched = Date.now();
   const game = games[room.type];
   const view = game.view(room.state, room.resigned);
-  if (view.over && room.players.length === 2 && !room.recorded) {
+  // botlu oyunlar istatistiğe yazılmaz
+  if (view.over && !room.recorded && !room.players.some(p => p.bot)) {
     room.recorded = true;
     record(room, view.result);
   }
-  io.to(room.code).emit('state', {
-    code: room.code,
-    link: `https://t.me/${botName}?start=${room.code}`,
-    players: room.players,
-    type: room.type,
-    ...view
-  });
+  // herkes yalnızca kendi elini görür
+  for (const id of io.sockets.adapter.rooms.get(room.code) || []) {
+    const sock = io.sockets.sockets.get(id);
+    const seat = room.players.findIndex(p => p.id === sock.user.id);
+    sock.emit('state', {
+      code: room.code,
+      link: `https://t.me/${botName}?start=${room.code}`,
+      players: room.players,
+      type: room.type,
+      ...game.view(room.state, room.resigned, seat)
+    });
+  }
+  if (!view.over && room.players[room.state.turn]?.bot && room.players.length === game.seats && !room.timer)
+    room.timer = setTimeout(() => {
+      room.timer = null;
+      try { game.botPlay(room.state); broadcast(room); }
+      catch (e) { console.error('bot:', e); }
+    }, 900);
 }
 
 io.on('connection', socket => {
@@ -109,16 +122,23 @@ io.on('connection', socket => {
     const room = current();
     if (!room || room.resigned !== undefined) return;
     const seat = room.players.findIndex(p => p.id === me.id);
-    if (room.players.length < 2 || seat < 0) return;
-    if (games[room.type].move(room.state, seat, move)) broadcast(room);
+    if (room.players.length < games[room.type].seats || seat < 0) return;
+    if (games[room.type].move(room.state, seat, move) || room.state.note) broadcast(room);
   });
 
   socket.on('profile', reply => typeof reply === 'function' && reply(statsOf(me.id)));
   socket.on('leave', () => { socket.leave(socket.roomCode); socket.roomCode = null; });
 
+  socket.on('bots', () => {
+    const room = current();
+    if (!room || room.type !== 'okey101' || room.players[0]?.id !== me.id) return;
+    for (let i = 1; room.players.length < 4; i++) room.players.push({ id: `bot${i}`, name: `Bot ${i}`, bot: true });
+    broadcast(room);
+  });
+
   socket.on('resign', () => {
     const room = current();
-    if (!room || room.players.length < 2 || room.resigned !== undefined) return;
+    if (!room || room.type !== 'satranc' || room.players.length < 2 || room.resigned !== undefined) return;
     if (games[room.type].view(room.state).over) return;
     room.resigned = room.players.findIndex(p => p.id === me.id);
     broadcast(room);
