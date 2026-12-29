@@ -138,6 +138,15 @@ function attach(io, verify, onWin, botName) {
     });
     s.on('clear', () => { if (player() && r.phase === 'draw' && r.drawer === me.id) { r.strokes = []; redraw(); } });
 
+    s.on('talk', raw => {
+      const p = player(), text = String(raw || '').trim().slice(0, 60);
+      if (!p || !text || Date.now() - (p.last || 0) < 500) return;
+      p.last = Date.now();
+      if (r.phase === 'draw' && lower(text).includes(r.word)) return say(r, 'Kelimeyi sohbette yazamazsın.', 'info', s.id);
+      say(r, `${p.name}: ${text}`, 'talk');
+    });
+    s.on('skip', () => { if (player() && r.phase === 'draw' && r.drawer === me.id) reveal(r, 'Çizen pas geçti.'); });
+
     s.on('chat', raw => {
       const p = player(), text = String(raw || '').trim().slice(0, 60);
       if (!p || !text || Date.now() - (p.last || 0) < 500) return;
