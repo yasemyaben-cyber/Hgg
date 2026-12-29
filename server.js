@@ -3,7 +3,7 @@ const http = require('http');
 const crypto = require('crypto');
 const { Server } = require('socket.io');
 const chess = require('./chess-game');
-const okey = require('./okey-game');
+const kahve = require('./kahve-game');
 
 const TOKEN = process.env.BOT_TOKEN;
 const URL_ = process.env.PUBLIC_URL ||
@@ -18,11 +18,11 @@ app.get('/ludo', (req, res) => res.sendFile(__dirname + '/ludo.html'));
 app.get('/config', (req, res) => res.json({ bot: botName, app: '',
   owner: isOwner(verify(String(req.query.init || ''))?.id) }));
 const isOwner = id => !!process.env.OWNER_ID && String(id) === process.env.OWNER_ID.trim();
-app.get('/okey-ui.js', (req, res) => res.sendFile(__dirname + '/okey-ui.js'));
+app.get('/kahve-ui.js', (req, res) => res.sendFile(__dirname + '/kahve-ui.js'));
 app.get('/', (req, res) => res.sendFile(__dirname + '/index.html'));
 const server = http.createServer(app);
 const io = new Server(server);
-const games = { satranc: chess, okey101: okey };   // yeni oyunlar buraya eklenir
+const games = { satranc: chess, kahve };   // yeni oyunlar buraya eklenir
 const rooms = new Map();
 const ludo = require('./ludo-server');
 let botName = '';
@@ -71,6 +71,8 @@ function broadcast(room) {
   room.touched = Date.now();
   const game = games[room.type];
   const view = game.view(room.state, room.resigned);
+  // açılış animasyonu bitmeden botlar oynamasın
+  if (room.state.reveal && room.state.reveal.id !== room.shown) { room.shown = room.state.reveal.id; room.wait = Date.now() + 4000; }
   // botlu oyunlar istatistiğe yazılmaz
   if (view.over && !room.recorded && !room.players.some(p => p.bot)) {
     room.recorded = true;
@@ -93,7 +95,7 @@ function broadcast(room) {
       room.timer = null;
       try { game.botPlay(room.state); broadcast(room); }
       catch (e) { console.error('bot:', e); }
-    }, 900);
+    }, Date.now() < room.wait ? 4800 : 1400);
 }
 
 io.on('connection', socket => {
@@ -139,7 +141,7 @@ io.on('connection', socket => {
 
   socket.on('bots', () => {
     const room = current();
-    if (!room || room.type !== 'okey101' || room.players[0]?.id !== me.id) return;
+    if (!room || room.type !== 'kahve' || room.players[0]?.id !== me.id) return;
     for (let i = 1; room.players.length < 4; i++) room.players.push({ id: `bot${i}`, name: `Bot ${i}`, bot: true });
     broadcast(room);
   });

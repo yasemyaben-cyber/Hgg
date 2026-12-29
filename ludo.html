@@ -876,7 +876,7 @@ async function applyState(st){
     const dv=$('dice');dv.classList.remove('hop');void dv.offsetWidth;dv.classList.add('hop');
     setCube(dice,true);rattle();buzz();
     await sleep(1150*K);
-    say(st.rigged?' '+dice:nameOf(prev.turn)+': '+dice+' geldi');
+    say(st.rigged?'😈 Troll zar: '+dice:nameOf(prev.turn)+': '+dice+' geldi');
     if(st.turn!=prev.turn){say(st.msg||nameOf(prev.turn)+': '+dice+' geldi, hamle yok');await sleep(700*K)}
     else await sleep(250*K);
   }
