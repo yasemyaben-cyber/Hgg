@@ -55,8 +55,7 @@ body.typing #wrap canvas{max-height:28vh}body.typing #tools{display:none}
 
 /* --- çizgi film teması --- */
 :root{--ink:#1b1256}
-body,#menu{background:linear-gradient(160deg,#6a2cf5,#2767ff 45%,#00b4d8,#6a2cf5) 0 0/300% 300%;animation:gok 14s ease infinite}
-@keyframes gok{50%{background-position:100% 100%}}
+body,#menu{background:linear-gradient(160deg,#6a2cf5,#2767ff 55%,#00b4d8)}
 body>*:not(#menu):not(#sky):not(.fx){position:relative;z-index:1}#menu{position:fixed!important;z-index:10!important}
 #sky{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}#menu #sky{display:none}
 #sky i,#sky2 i{position:absolute;bottom:-60px;font-style:normal;opacity:.35;animation:uc linear infinite}
@@ -87,12 +86,16 @@ button:active{transform:translateY(5px) scale(.94);box-shadow:none}
 .dev{left:50%;top:38%;font:800 46px 'Baloo 2',sans-serif;color:#ffe14d;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;text-shadow:0 9px 0 var(--ink)}
 #pencil{font-size:38px;left:0;top:0;line-height:1}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#wrap #loupe{position:absolute;top:8px;right:8px;width:120px;height:120px;aspect-ratio:1;border:4px solid var(--ink);border-radius:50%;box-shadow:0 5px 0 #0005;pointer-events:none;z-index:2}
+#wrap #loupe.left{right:auto;left:8px}
+#menu .opts input{flex:1;width:100%;text-align:center;font:800 24px 'Baloo 2',sans-serif;background:#e8eefc;border:2px solid var(--ink)}
+body.cizim #sky{display:none}
 </style>
 </head>
 <body>
 <div id="menu" hidden><div id="view"></div></div>
 <header class="card"><button id="mute" aria-label="Ses">🔊</button><button id="back" aria-label="Oyun salonu">‹</button><div id="word">Çiz Bil</div><div id="time"></div><div id="prog"></div></header>
-<div id="wrap" class="card"><canvas id="c" width="800" height="600"></canvas><div id="cover">Bağlanıyor…</div></div>
+<div id="wrap" class="card"><canvas id="c" width="800" height="600"></canvas><canvas id="loupe" width="260" height="260" hidden></canvas><div id="cover">Bağlanıyor…</div></div>
 <div id="tools" class="card" hidden></div>
 <div id="bottom">
 <div id="players" class="card"></div>
@@ -100,10 +103,10 @@ button:active{transform:translateY(5px) scale(.94);box-shadow:none}
 </div>
 <script>
 const tg = Telegram.WebApp; tg.ready(); tg.expand();
-const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d', { willReadFrequently: true });
+const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d');
 const socket = io('/ciz', { auth: { initData: tg.initData } });
 let st, code = new URLSearchParams(location.search).get('room'), ends = 0;
-let color = '#000000', size = 6, fillMode = false, move = 0, last = null;
+let sentAt = 0, color = '#000000', size = 6, fillMode = false, move = 0, last = null;
 
 function button(box, label, fn, cls = '') {
   const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; b.onclick = fn;
@@ -139,7 +142,7 @@ function line([x1, y1, x2, y2, c, w]) {
   g.beginPath(); g.moveTo(x1 * 800, y1 * 600); g.lineTo(x2 * 800, y2 * 600); g.stroke();
 }
 
-const opt = { mode: 'round', rounds: 2, target: 30, max: 10, access: 'invite' };
+const opt = { mode: 'round', rounds: 10, target: 50, max: 10, access: 'invite' };
 let screen = 'home';
 const view = (...kids) => { $('menu').hidden = false; $('view').replaceChildren(logo(), ...kids); $('view').className = screen !== seen ? 'pop' : ''; seen = screen; };
 let seen;
@@ -157,9 +160,15 @@ function setup() {
     items.forEach(([value, label]) => button(box, label, () => { opt[key] = value; setup(); }, opt[key] === value ? 'on' : ''));
     return box;
   };
+  const number = (title, key, min, max) => {
+    const box = el('label', '', 'opts card'), input = document.createElement('input');
+    Object.assign(input, { type: 'number', inputMode: 'numeric', min, max, value: opt[key] });
+    input.oninput = () => opt[key] = Number(input.value);
+    box.append(el('b', title), input); return box;
+  };
   view(group('Oyun nasıl bitsin?', 'mode', [['round', 'El sayısı'], ['score', 'Puan hedefi']]),
-    opt.mode === 'round' ? group('Kaç el? (her elde herkes bir kez çizer)', 'rounds', [[1, '1'], [2, '2'], [3, '3'], [5, '5']])
-      : group('Kaç puanda bitsin?', 'target', [[20, '20'], [30, '30'], [50, '50'], [80, '80']]),
+    opt.mode === 'round' ? number('Toplam kaç el oynansın? (1-200)', 'rounds', 1, 200)
+      : number('Kaç puanda bitsin? (10-1000)', 'target', 10, 1000),
     group('En fazla kişi', 'max', [[4, '4'], [6, '6'], [10, '10']]),
     group('Kimler katılabilir?', 'access', [['invite', '🔒 Sadece davet'], ['public', '🌍 Herkes']]),
     big('Odayı kur', () => socket.emit('create', opt), 'go'), big('‹ Geri', () => home()));
@@ -205,10 +214,12 @@ cv.onpointerdown = e => {
 cv.onpointermove = e => {
   if (!last || !drawing()) return;
   const p = point(e);
-  if (Math.hypot(p[0] - last[0], p[1] - last[1]) < .006) return;
+  if (e.timeStamp - sentAt < 32 || Math.hypot(p[0] - last[0], p[1] - last[1]) < .006) return;
+  sentAt = e.timeStamp;
   stroke(last, p); last = p;
 };
-cv.onpointerup = cv.onpointercancel = () => last = null;
+cv.onpointerup = e => { if (last && drawing()) stroke(last, point(e)); last = null; };   // son parça kaybolmasın
+cv.onpointercancel = () => last = null;
 
 const tools = $('tools');
 const pick = (b, sel) => { tools.querySelectorAll(sel).forEach(x => x.classList.remove('on')); b.classList.add('on'); };
@@ -230,8 +241,8 @@ socket.on('state', s => {
   const drawer = s.players.find(p => p.id === s.drawer)?.name;
   const live = s.phase === 'draw' || s.phase === 'reveal';
   $('word').replaceChildren(live ? s.word : 'Çiz Bil');
-  const goal = s.mode === 'round' ? `El ${s.round}/${s.rounds}` : `Hedef ${s.target} puan`;
-  if (s.round && s.phase !== 'over') $('word').append(el('span', drawing() ? `Bunu çiz! ${goal}` : goal));
+  const goal = s.mode === 'round' ? `El ${s.turn}/${s.rounds}` : `Hedef ${s.target} puan`;
+  if (s.turn && s.phase !== 'over') $('word').append(el('span', drawing() ? `Bunu çiz! ${goal}` : goal));
   if ($('word').lastElementChild) $('word').lastElementChild.id = 'hint';
   $('players').replaceChildren(...[...s.players].sort((a, b) => b.score - a.score).map((p, i) => {
     const row = el('div', '', 'p' + (p.id === s.drawer ? ' drawer' : p.ok ? ' ok' : ''));
@@ -243,6 +254,10 @@ socket.on('state', s => {
     row.append(av, info); return row;
   }));
   tools.hidden = !drawing();
+  document.body.classList.toggle('cizim', s.phase === 'draw');
+  const mute = s.drawer === s.you && (s.phase === 'draw' || s.phase === 'pick'), chat = $('form').querySelector('input');
+  chat.disabled = mute; chat.placeholder = mute ? 'Çizerken yazamazsın' : 'Tahmin et ya da yaz…';
+  if (!drawing()) $('loupe').hidden = true;
   const box = $('cover'); box.replaceChildren(); box.hidden = live;
   if (s.phase === 'pick') {
     if (s.drawer === s.you) { box.append('Ne çizeceksin?'); s.choices.forEach((w, i) => button(box, w, () => socket.emit('pick', i))); }
@@ -289,7 +304,7 @@ function spawn(text, x, y, cls = '') {
   const d = el('div', text, 'fx ' + cls); d.style.left = x + 'px'; d.style.top = y + 'px';
   document.body.append(d); return d;
 }
-function burst(x, y, n = 60) {
+function burst(x, y, n = 24) {
   if (calm) return;
   const colors = ['#ffe14d', '#ff3d9a', '#4dffc3', '#4db8ff', '#ff8a3d'];
   for (let i = 0; i < n; i++) {
@@ -333,7 +348,7 @@ socket.on('state', s => {
     if (s.phase === 'reveal') { shout(s.word.toLocaleUpperCase('tr')); shake(); }
     if (s.phase === 'over') {
       shout('🏆 BİTTİ! 🏆'); beep([523, 659, 784, 659, 784, 1046, 1318]);
-      for (let i = 0; i < 6; i++) setTimeout(() => burst(Math.random() * innerWidth, 120 + Math.random() * 200, 45), i * 350);
+      for (let i = 0; i < 3; i++) setTimeout(() => burst(Math.random() * innerWidth, 120 + Math.random() * 200, 20), i * 400);
     }
   }
   // puan artışı satırdan fırlar
@@ -353,28 +368,36 @@ setInterval(() => {
   $('time').classList.toggle('acil', urgent);
   if (urgent && left !== lastTick) { lastTick = left; beep([left <= 3 ? 1200 : 800], 'square'); }
 }, 200);
-// çizen için kalem imleci ve iz
-const pencil = spawn('✏️', 0, 0); pencil.id = 'pencil'; pencil.hidden = true;
-let sparkAt = 0;
+// büyüteç: parmağın altında kalan yeri köşede gösterir
+const loupe = $('loupe'), lg = loupe.getContext('2d');
+function magnify(e) {
+  if (!drawing()) return;
+  const [x, y] = point(e);
+  loupe.hidden = false;
+  loupe.classList.toggle('left', x > .55 && y < .5);   // parmak sağ üstteyse sola geç
+  lg.fillStyle = '#fff'; lg.fillRect(0, 0, 260, 260);
+  lg.drawImage(cv, x * 800 - 80, y * 600 - 80, 160, 160, 0, 0, 260, 260);
+  lg.lineWidth = 3; lg.strokeStyle = color === '#ffffff' ? '#888' : color;
+  lg.beginPath(); lg.arc(130, 130, Math.max(6, size * 260 / 320), 0, 7); lg.stroke();
+  lg.strokeStyle = '#ff2e4d'; lg.lineWidth = 2;
+  lg.beginPath(); lg.moveTo(130, 110); lg.lineTo(130, 150); lg.moveTo(110, 130); lg.lineTo(150, 130); lg.stroke();
+}
+cv.addEventListener('pointerdown', magnify);
+let waiting = null;
 cv.addEventListener('pointermove', e => {
-  if (!drawing() || !last) return;
-  pencil.hidden = false; pencil.style.transform = `translate(${e.clientX - 4}px,${e.clientY - 40}px) rotate(${Math.sin(Date.now() / 60) * 12}deg)`;
-  if (calm || Date.now() - sparkAt < 70) return;
-  sparkAt = Date.now();
-  const d = spawn('✨', e.clientX - 8, e.clientY - 8);
-  d.animate([{ opacity: 1 }, { transform: `translate(${Math.random() * 40 - 20}px,30px) scale(.2)`, opacity: 0 }], 500).onfinish = () => d.remove();
+  if (!last) return;
+  if (!waiting) requestAnimationFrame(() => { if (last) magnify(waiting); waiting = null; });
+  waiting = e;
 });
-['pointerup', 'pointercancel'].forEach(n => cv.addEventListener(n, () => pencil.hidden = true));
+['pointerup', 'pointercancel'].forEach(n => cv.addEventListener(n, () => loupe.hidden = true));
 // uçuşan çizim malzemeleri
 const sky = el('div', ''); sky.id = 'sky';
-for (let i = 0; i < 18; i++) {
+for (let i = 0; i < 6; i++) {
   const x = el('i', ['✏️', '🎨', '⭐', '🖌️', '❓', '💡'][i % 6]);
   x.style.cssText = `left:${Math.random() * 96}%;font-size:${18 + Math.random() * 30}px;animation-duration:${9 + Math.random() * 12}s;animation-delay:-${Math.random() * 20}s`;
   sky.append(x);
 }
 document.body.prepend(sky);
-const menuSky = sky.cloneNode(true); menuSky.id = 'sky2'; menuSky.style.cssText = 'position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1';
-$('menu').prepend(menuSky);
 </script>
 </body>
 </html>

@@ -10,10 +10,18 @@ const PICK = 15, DRAW = 80, SHOW = 5;
 const LINK = /(https?|tg):\/\/|www\.|(t|telegram)\s*\.\s*me\b|[\p{L}\d-]{2,}(\s*(\[\.\]|\(\.\))\s*|\.|\s+\.\s*|\s+nokta\s+)(com|net|org|info|io|gg|xyz|me|co|tr|ru|app|dev|site|online|shop|link|ly|tv|cc|biz|club|top|live)(?![\p{L}\d])/iu;
 const hasLink = t => LINK.test(t.normalize('NFKC').replace(/[\u200B-\u200F\u2060\uFEFF]/g, ''));
 // izin verilen oda ayarları (ilk değer varsayılan değil, d alanı varsayılan)
-const OPTIONS = { mode: { list: ['round', 'score'], d: 'round' }, rounds: { list: [1, 2, 3, 5], d: 2 },
-  target: { list: [20, 30, 50, 80], d: 30 }, max: { list: [4, 6, 10], d: 10 }, access: { list: ['invite', 'public'], d: 'invite' } };
-const settings = raw => Object.fromEntries(Object.entries(OPTIONS).map(([k, o]) => [k, o.list.includes(raw?.[k]) ? raw[k] : o.d]));
-const info = o => `${o.mode === 'round' ? o.rounds + ' el' : o.target + ' puana kadar'}, en fazla ${o.max} kişi, ${o.access === 'public' ? 'herkese açık' : 'sadece davet'}`;
+const LIST = { mode: ['round', 'score'], max: [4, 6, 10], access: ['invite', 'public'] };
+// elle yazılan sayılar sınırlar içine çekilir: [en az, en çok, varsayılan]
+const NUMBER = { rounds: [1, 200, 10], target: [10, 1000, 50] };
+const settings = raw => Object.fromEntries([
+  ...Object.entries(LIST).map(([k, list]) => [k, list.includes(raw?.[k]) ? raw[k] : k === 'max' ? 10 : list[0]]),
+  ...Object.entries(NUMBER).map(([k, [min, max, d]]) => [k, Number(raw?.[k]) ? Math.min(max, Math.max(min, Math.round(Number(raw[k])))) : d])
+]);
+// bilme sırasına göre puan: 1. 5, 2. 4, 3. 3.5 ...
+const POINTS = [5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 1];
+// çizen: herkes bilirse toplam 5, bir kısmı bilirse o oranda (yarımlı)
+const drawerShare = (n, all) => Math.round(10 * Math.min(n, all) / all) / 2;
+const info = o => `${o.mode === 'round' ? 'toplam ' + o.rounds + ' el' : o.target + ' puana kadar'}, en fazla ${o.max} kişi, ${o.access === 'public' ? 'herkese açık' : 'sadece davet'}`;
 const lower = t => t.toLocaleLowerCase('tr').trim();
 const distance1 = (a, b) => {   // tek harf farkı mı
   if (Math.abs(a.length - b.length) > 1 || a === b) return false;
@@ -40,7 +48,7 @@ function attach(io, verify, onWin, botName, tagOf) {
       const drawer = r.drawer === p.id, knows = drawer || r.guessed.has(p.id) || r.phase === 'reveal';
       nsp.to(p.sid).emit('state', {
         code: r.code, link: `https://t.me/${botName()}?start=ciz_${r.code}`, phase: r.phase,
-        you: p.id, host: online(r)[0]?.id, drawer: r.drawer, round: r.round, mode: r.opt.mode, rounds: r.opt.rounds, target: r.opt.target, max: r.opt.max, info: info(r.opt),
+        you: p.id, host: online(r)[0]?.id, drawer: r.drawer, turn: r.turns, mode: r.opt.mode, rounds: r.opt.rounds, target: r.opt.target, max: r.opt.max, info: info(r.opt),
         left: Math.max(0, Math.ceil((r.ends - Date.now()) / 1000)),
         word: !r.word ? '' : knows ? r.word : [...r.word].map((c, i) => r.hints.has(i) ? c : '_').join(' '),
         choices: drawer && r.phase === 'pick' ? r.choices : [],
@@ -56,15 +64,15 @@ function attach(io, verify, onWin, botName, tagOf) {
     nsp.to(r.code).emit('redraw', []);
     if (online(r).length < 2) return finish(r);
     if (r.opt.mode === 'score' && r.players.some(p => p.score >= r.opt.target)) return finish(r);
+    if (r.opt.mode === 'round' && r.turns >= r.opt.rounds) return finish(r);
     if (r.used.size > WORDS.length - 3) r.used.clear();
     let p;
     while (!(p = r.players.find(q => q.id === r.queue[0] && q.on))) {
       if (r.queue.length) { r.queue.shift(); continue; }
-      if (r.opt.mode === 'round' && r.round >= r.opt.rounds) return finish(r);
       r.round++; r.queue = online(r).map(q => q.id);
     }
     r.queue.shift();
-    r.drawer = p.id; r.phase = 'pick';
+    r.drawer = p.id; r.phase = 'pick'; r.turns++;
     r.choices = [];
     while (r.choices.length < 3) {
       const w = WORDS[crypto.randomInt(WORDS.length)];
@@ -107,7 +115,7 @@ function attach(io, verify, onWin, botName, tagOf) {
     s.on('create', raw => {
       if (r) return;
       const room = { code: crypto.randomBytes(4).toString('hex'), opt: settings(raw), players: [], phase: 'lobby', drawer: null,
-        round: 0, queue: [], word: '', choices: [], strokes: [], guessed: new Set(), hints: new Set(), used: new Set(), ends: 0 };
+        round: 0, turns: 0, queue: [], word: '', choices: [], strokes: [], guessed: new Set(), hints: new Set(), used: new Set(), ends: 0 };
       enter(room);
     });
     s.on('rooms', reply => typeof reply === 'function' && reply([...rooms.values()]
@@ -139,7 +147,7 @@ function attach(io, verify, onWin, botName, tagOf) {
       if (!player() || !['lobby', 'over'].includes(r.phase) || online(r)[0]?.id !== me.id || online(r).length < 2) return;
       r.players = online(r);
       r.players.forEach(p => p.score = 0);
-      r.used.clear(); r.round = 1; r.queue = r.players.map(p => p.id);
+      r.used.clear(); r.round = 1; r.turns = 0; r.queue = r.players.map(p => p.id);
       turn(r);
     });
     s.on('pick', i => { if (player() && r.phase === 'pick' && r.drawer === me.id && r.choices[i]) draw(r, r.choices[i]); });
@@ -167,17 +175,19 @@ function attach(io, verify, onWin, botName, tagOf) {
       if (!p || !text || Date.now() - (p.last || 0) < 500) return;
       p.last = Date.now();
       if (hasLink(String(raw))) return say(r, 'Link paylaşmak yasak, mesajın silindi.', 'close', s.id);
+      if (r.phase !== 'lobby' && r.phase !== 'over' && r.phase !== 'reveal' && p.id === r.drawer)
+        return say(r, 'Çizen kişi tur bitene kadar yazamaz.', 'info', s.id);
       if (r.phase === 'draw') {
-        const guess = lower(text), knows = p.id === r.drawer || r.guessed.has(p.id);
+        const guess = lower(text), knows = r.guessed.has(p.id);
         // kelimeyi bilenler sohbet edebilir ama kelimeyi yazamaz
         if (knows && guess.includes(r.word)) return say(r, 'Kelimeyi sohbette yazamazsın.', 'info', s.id);
         if (!knows && guess === r.word) {
           const guessers = online(r).filter(q => q.id !== r.drawer).length;
-          const points = Math.max(1, guessers - r.guessed.size) + (r.ends - Date.now() > DRAW * 500 ? 1 : 0);
+          const points = POINTS[r.guessed.size] ?? 1, before = r.guessed.size;
           r.guessed.add(p.id);
           p.score += points;
           const d = r.players.find(q => q.id === r.drawer);
-          if (d) d.score += 1;
+          if (d) d.score += drawerShare(before + 1, Math.max(1, guessers)) - drawerShare(before, Math.max(1, guessers));
           say(r, `${p.name} doğru bildi! +${points}`, 'good');
           return allGuessed(r) ? reveal(r, 'Herkes bildi.') : send(r);
         }
