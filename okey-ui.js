@@ -28,6 +28,25 @@ function groupsOnRack(size) {
   });
   return out;
 }
+let prev = null, rotated = false;
+const AVATARS = ['😎', '🧔', '👩', '👴'];
+// ekran döndürülmüşse ekran kaymasını masanın eksenine çevir
+function fly(from, el, delay = 0) {
+  if (!from || !el) return;
+  const to = el.getBoundingClientRect();
+  let dx = from.x + from.width / 2 - to.x - to.width / 2, dy = from.y + from.height / 2 - to.y - to.height / 2;
+  if (rotated) [dx, dy] = [dy, -dx];
+  el.animate([{ transform: `translate(${dx}px,${dy}px) scale(1.25) rotate(-12deg)`, zIndex: 9 }, { transform: 'none', zIndex: 9 }],
+    { duration: 420, delay, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+}
+function setRotated(on) {
+  rotated = on; document.body.classList.toggle('rot', on);
+  if (on && tg.isVersionAtLeast?.('8.0')) tg.requestFullscreen();
+  drawOkey();
+}
+// telefon gerçekten yan çevrilirse ikinci kez döndürme
+addEventListener('resize', () => { if (rotated && innerWidth > innerHeight) setRotated(false); });
+
 function drawOkey() {
   const seat = Math.max(state.players.findIndex(p => p.id === tg.initDataUnsafe.user.id), 0);
   const full = state.players.length === 4, mine = full && !state.over && state.turn === seat;
@@ -40,34 +59,57 @@ function drawOkey() {
   for (const id of ids) if (!slots.includes(id)) slots[slots.indexOf(null)] = id;
   if (!ids.includes(picked)) picked = null;
   const send = m => socket.emit('move', m);
-  const root = $('okey'); root.replaceChildren();
-  const box = cls => { const d = document.createElement('div'); d.className = cls; root.append(d); return d; };
-
-  const others = box('seats');
-  for (const k of [3, 2, 1]) {
-    const s = (seat + k) % 4, p = state.players[s], d = document.createElement('div');
-    d.className = s === state.turn && full ? 'now' : '';
-    d.textContent = p ? `${p.name} (${state.counts[s]})${state.opened[s] ? ' açtı' : ''}` : 'Boş';
-    d.append(tileEl(state.top[s])); others.append(d);
-  }
-  const melds = box('melds');
-  state.melds.forEach((m, i) => {
-    const d = document.createElement('div'); d.append(...m.tiles.map(tileEl));
-    d.onclick = () => { if (mine && picked !== null) send({ add: { tile: picked, meld: i } }); };
-    melds.append(d);
-  });
-  const mid = box('mid');
-  const labelled = (text, t, fn) => {
-    const d = document.createElement('div'); d.append(tileEl(t), text); d.onclick = fn; mid.append(d);
+  const root = $('okey');
+  const rectOf = k => root.querySelector(`[data-k="${k}"]`)?.getBoundingClientRect();
+  const news = prev?.state !== state;   // yalnızca sunucudan yeni durum gelince canlandır
+  const old = {};
+  root.querySelectorAll('[data-k]').forEach(e => old[e.dataset.k] = e.getBoundingClientRect());
+  root.replaceChildren();
+  const make = (parent, cls, text) => {
+    const d = document.createElement('div'); d.className = cls; if (text) d.textContent = text; parent.append(d); return d;
   };
-  labelled('Gösterge', state.show);
-  labelled(`Ortadan çek (${state.pile})`, null, () => mine && !state.drawn && send({ draw: 'pile' }));
-  labelled('Yandan al', state.top[(seat + 3) % 4], () => mine && !state.drawn && send({ draw: 'left' }));
-  labelled('Senin attığın', state.top[seat]);
+  const keyed = (el, k) => { el.dataset.k = k; return el; };
 
-  const rack = box('rack');
+  const bar = make(root, 'top');
+  button(bar, '☰', () => document.querySelector('#table .back').click());
+  const who = s => s === seat ? 'Sen' : state.players[s].name;
+  make(bar, 'info', !full ? `Oyuncu bekleniyor (${state.players.length}/4)`
+    : state.over ? state.result.scores.map((v, s) => `${who(s)}: ${v}`).join(', ')
+    : state.note && mine ? state.note
+    : mine ? (state.drawn ? 'Aç, işle ya da taş at' : 'Sıra sende, taş çek') : `${state.players[state.turn].name} oynuyor…`);
+  if (!full) { button(bar, 'Davet', () => $('invite').click()); button(bar, 'Botlarla doldur', () => $('bots').click()); }
+  if (state.over) button(bar, 'Yeni el', () => $('rematch').click());
+  if (rotated || innerHeight > innerWidth) button(bar, rotated ? '📱 Dikey' : '🔄 Yatay', () => setRotated(!rotated));
+
+  const player = (k, area) => {
+    const s = (seat + k) % 4, p = state.players[s];
+    const d = make(root, `who ${area}` + (full && s === state.turn && !state.over ? ' now' : ''));
+    keyed(make(d, 'face', p ? AVATARS[s] : '+'), 'face' + s);
+    make(d, 'name', p ? p.name : 'Boş');
+    make(d, 'count', `${state.counts[s]} taş${state.opened[s] ? ', açtı' : ''}`);
+    // soldaki oyuncunun attığı alınabilir
+    const t = state.top[s], el = keyed(tileEl(t), 'top' + s);
+    if (!t) el.classList.add('empty');
+    if (k === 3) { el.classList.toggle('take', mine && !state.drawn && !!t); el.onclick = () => mine && !state.drawn && send({ draw: 'left' }); }
+    d.append(el);
+  };
+  player(3, 'left'); player(2, 'north'); player(1, 'right');
+
+  const felt = make(root, 'felt');
+  const deck = make(felt, 'deck');
+  const pile = keyed(tileEl(null), 'pile'); pile.classList.add('pile'); pile.textContent = state.pile;
+  pile.classList.toggle('take', mine && !state.drawn);
+  pile.onclick = () => mine && !state.drawn && send({ draw: 'pile' });
+  deck.append(pile, tileEl(state.show)); make(deck, 'name', 'Gösterge');
+  const melds = make(felt, 'melds');
+  state.melds.forEach((m, i) => {
+    const d = make(melds, 'meld'); d.append(...m.tiles.map((t, j) => keyed(tileEl(t), 'm' + t.id)));
+    d.onclick = () => mine && picked !== null && send({ add: { tile: picked, meld: i } });
+  });
+
+  const rack = make(root, 'rack');
   slots.forEach((id, i) => {
-    const t = state.hand.find(x => x.id === id), el = t ? tileEl(t) : document.createElement('i');
+    const t = state.hand.find(x => x.id === id), el = t ? keyed(tileEl(t), 'h' + id) : document.createElement('i');
     if (!t) el.className = 'slot';
     if (t && id === picked) el.classList.add('up');
     el.onclick = () => {
@@ -77,7 +119,7 @@ function drawOkey() {
     };
     rack.append(el);
   });
-  const acts = box('acts');
+  const acts = make(root, 'acts');
   button(acts, 'Seri diz', () => arrange(state.hint));
   button(acts, 'Çift diz', () => arrange(state.hintPairs));
   button(acts, 'Seri aç', () => send({ open: groupsOnRack() }), mine && state.drawn);
@@ -85,14 +127,30 @@ function drawOkey() {
   button(acts, 'Taşı at', () => send({ discard: picked }), mine && state.drawn && picked !== null);
   button(acts, 'Geri bırak', () => send({ undo: true }), mine && state.took !== null);
 
-  const who = s => s === seat ? 'Sen' : state.players[s].name;
-  $('msg').textContent = !full ? `Oyuncu bekleniyor (${state.players.length}/4).`
-    : state.over ? state.result.scores.map((v, s) => `${who(s)}: ${v}`).join(', ')
-    : state.note && mine ? state.note
-    : mine ? (state.drawn ? 'Aç, işle ya da taş at.' : 'Taş çek.') : `${state.players[state.turn].name} oynuyor…`;
+  // animasyonlar: öncekiyle farkı bul
+  const el = k => root.querySelector(`[data-k="${k}"]`);
+  if (!prev || (prev.state.over && !state.over)) {
+    rack.querySelectorAll('[data-k]').forEach((t, i) => fly(rectOf('pile'), t, i * 45));   // dağıtım
+  } else if (news) {
+    const was = prev.state;
+    for (const t of state.hand) if (!was.hand.some(x => x.id === t.id))
+      fly(state.pile < was.pile ? old.pile : old['top' + (seat + 3) % 4], el('h' + t.id));
+    state.top.forEach((t, s) => {
+      if (t && state.counts[s] < was.counts[s] && t.id !== was.top[s]?.id)
+        fly(s === seat ? old['h' + t.id] : old['face' + s], el('top' + s));
+      else if (s !== seat && state.counts[s] > was.counts[s]) fly(old.pile, el('face' + s));
+    });
+    state.melds.forEach(m => m.tiles.forEach((t, j) => {
+      if (!was.melds.some(x => x.tiles.some(y => y.id === t.id)))
+        fly(old['h' + t.id] || old['face' + was.turn], el('m' + t.id), j * 70);
+    }));
+    if (state.turn !== was.turn && mine) tg.HapticFeedback?.impactOccurred('medium');
+  }
+  prev = { state };
+
   if (state.over && !ended) {
     ended = true;
     const w = state.result.winner;
-    showEnd(w === null ? 'draw' : w === seat ? 'win' : 'lose');
+    endTimer = setTimeout(() => showEnd(w === null ? 'draw' : w === seat ? 'win' : 'lose'), 900);
   } else if (!state.over && ended) { ended = false; closeEnd(); }
 }
