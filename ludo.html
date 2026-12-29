@@ -178,6 +178,9 @@ body.playing svg{border-radius:12px;box-shadow:0 0 0 3px #d4a017,0 0 0 4px #7a52
 #over[hidden]{display:none}
 #over .box{padding:26px 22px;border-radius:24px;background:var(--panel);color:#2b2620;border:1px solid var(--line);box-shadow:0 20px 50px rgba(0,0,0,.6);text-align:center;max-width:86vw}
 #over #overTxt{font-size:22px;font-weight:800;margin-bottom:14px}
+#pickDice{display:flex;justify-content:center;align-items:center;gap:6px;flex:none}#pickDice[hidden]{display:none}
+body.playing #pickDice button{width:38px;height:38px;padding:0;margin:0}
+@media (orientation:landscape) and (min-aspect-ratio:13/10){body.playing #pickDice{grid-column:2;grid-row:4;align-self:end}}
 </style>
 </head>
 <body>
@@ -229,6 +232,7 @@ body.playing svg{border-radius:12px;box-shadow:0 0 0 3px #d4a017,0 0 0 4px #7a52
   <div id="msg"></div>
   <div id="legend" hidden>⏪ 2 geri &nbsp;·&nbsp; 💀 başa dön &nbsp;·&nbsp; 😴 1 tur bekle &nbsp;·&nbsp; 🌪️ 5 geri</div>
   <div class="frame" id="frame"><div id="scroller"><svg id="b" viewBox="0 0 15 15"></svg></div></div>
+  <div id="pickDice" hidden>👑 <button onclick="rollDice(1)">1</button><button onclick="rollDice(2)">2</button><button onclick="rollDice(3)">3</button><button onclick="rollDice(4)">4</button><button onclick="rollDice(5)">5</button><button onclick="rollDice(6)">6</button></div>
   <div id="dock"><div id="tray"><div id="dice"><div class="cube" id="cube"></div></div></div><button id="roll" class="big" onclick="rollDice()">ZAR AT</button><button class="gray mini" id="menuBtn" onclick="leaveGame()" title="Menü">✕</button></div>
 
 </div>
@@ -529,6 +533,8 @@ function ui(){
   }
   /* tahta artık dönmüyor: oyuncu 0 hep sol altta sabit */
   const r=$('roll');r.disabled=phase!='roll'||!human[turn];r.classList.toggle('ready',!r.disabled);
+  // zar seçme: yalnızca bot sahibi (OWNER_ID)
+  $('pickDice').hidden=r.disabled||!(ONLINE?OS&&OS.owner&&turn===ME:CONF.owner);
   const pc=$('pc'+turn),s=$('players');
   if(pc)s.scrollTo({left:pc.offsetLeft-s.clientWidth/2+pc.clientWidth/2,behavior:'smooth'});
 }
@@ -568,11 +574,11 @@ function begin(){
 /* ---------- oyun ---------- */
 const can=(k,i,d)=>tok[k][i]==0?d==6:tok[k][i]+d<=G.FIN;
 const range=n=>[...Array(n).keys()];
-async function rollDice(){
-  if(ONLINE){if(phase=='roll'&&turn==ME){phase='wait';ui();wsSend({a:'roll'})}return}
+async function rollDice(v){
+  if(ONLINE){if(phase=='roll'&&turn==ME){phase='wait';ui();wsSend({a:'roll',v})}return}
   if(phase!='roll')return;
   phase='anim';mark([]);ui();say('Zar atılıyor...');
-  dice=1+Math.floor(Math.random()*6);
+  dice=v||1+Math.floor(Math.random()*6);
   const dv=$('dice');dv.classList.remove('hop');void dv.offsetWidth;dv.classList.add('hop');
   setCube(dice,true);rattle();buzz();
   await sleep(1150*K);
@@ -870,7 +876,7 @@ async function applyState(st){
     const dv=$('dice');dv.classList.remove('hop');void dv.offsetWidth;dv.classList.add('hop');
     setCube(dice,true);rattle();buzz();
     await sleep(1150*K);
-    say(nameOf(prev.turn)+': '+dice+' geldi');
+    say(st.rigged?' '+dice:nameOf(prev.turn)+': '+dice+' geldi');
     if(st.turn!=prev.turn){say(st.msg||nameOf(prev.turn)+': '+dice+' geldi, hamle yok');await sleep(700*K)}
     else await sleep(250*K);
   }
@@ -900,7 +906,7 @@ async function animMove(k,i,from,to,hits){
   if(TG){try{TG.ready();TG.expand();TG.disableVerticalSwipes&&TG.disableVerticalSwipes();
     TG.setHeaderColor&&TG.setHeaderColor('#07050f');TG.setBackgroundColor&&TG.setBackgroundColor('#07050f')}catch(e){}}
   const nm0=myName();if(nm0&&nm0!='Sen')$('hello').textContent='Merhaba '+nm0+'! Nasıl oynamak istersin?';
-  fetch('/config').then(r=>r.json()).then(c=>{CONF=c}).catch(()=>{});
+  fetch('/config?init='+encodeURIComponent(TG?TG.initData:'')).then(r=>r.json()).then(c=>{CONF=c}).catch(()=>{});
   const q=new URLSearchParams(location.search);
   const sp=cleanCode((TG&&TG.initDataUnsafe&&TG.initDataUnsafe.start_param)||q.get('room')||q.get('startapp'));
   const skip=sessionStorage.getItem('noAuto');sessionStorage.removeItem('noAuto');

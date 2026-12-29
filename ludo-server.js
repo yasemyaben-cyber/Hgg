@@ -14,9 +14,10 @@ function start(r) {
   r.tok = r.players.map(() => [0, 0, 0, 0]);
   Object.assign(r, { turn: 0, phase: 'roll', msg: '', winner: null });
 }
-function roll(r) {
+function roll(r, chosen) {
   if (r.phase !== 'roll') return;
-  r.dice = randomInt(1, 7); r.seq++;
+  r.rigged = [1, 2, 3, 4, 5, 6].includes(chosen);
+  r.dice = r.rigged ? chosen : randomInt(1, 7); r.seq++;
   if (movable(r).length) { r.phase = 'move'; r.msg = ''; }
   else { r.msg = `${r.players[r.turn].name}: ${r.dice} geldi, hamle yok`; next(r); }
 }
@@ -46,7 +47,7 @@ function move(r, i, onWin) {
   if (!extra) next(r);
 }
 
-function attach(server, verify, onWin) {
+function attach(server, verify, onWin, isOwner) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 2048 });
 
   function send(r) {
@@ -55,7 +56,7 @@ function attach(server, verify, onWin) {
       const you = r.players.findIndex(p => p.uid === uid);
       const msg = JSON.stringify({
         type: 'state', code: r.code, phase: r.phase, tok: r.tok, turn: r.turn, dice: r.dice, seq: r.seq,
-        msg: r.msg, winner: r.winner, you,
+        msg: r.msg, winner: r.winner, rigged: r.rigged, you, owner: isOwner(uid),
         players: r.players.map(p => ({ name: p.name, color: p.color, on: r.socks.has(p.uid) })),
         movable: r.phase === 'move' && you === r.turn ? movable(r) : []
       });
@@ -104,7 +105,7 @@ function attach(server, verify, onWin) {
         const seat = r.players.findIndex(p => p.uid === uid);
         if (!m || m.a === 'ping' || seat < 0) return;
         if (m.a === 'start' && seat === 0) start(r);
-        else if (m.a === 'roll' && seat === r.turn) roll(r);
+        else if (m.a === 'roll' && seat === r.turn) roll(r, isOwner(uid) ? m.v : undefined);
         else if (m.a === 'move' && seat === r.turn) move(r, m.i, onWin);
         else if (m.a === 'again' && r.phase === 'over') {
           r.phase = 'lobby'; r.winner = null; r.msg = '';

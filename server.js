@@ -15,7 +15,9 @@ if (!TOKEN || !URL_) {
 
 const app = express();
 app.get('/ludo', (req, res) => res.sendFile(__dirname + '/ludo.html'));
-app.get('/config', (req, res) => res.json({ bot: botName, app: '' }));
+app.get('/config', (req, res) => res.json({ bot: botName, app: '',
+  owner: isOwner(verify(String(req.query.init || ''))?.id) }));
+const isOwner = id => !!process.env.OWNER_ID && String(id) === process.env.OWNER_ID.trim();
 app.get('/okey-ui.js', (req, res) => res.sendFile(__dirname + '/okey-ui.js'));
 app.get('/', (req, res) => res.sendFile(__dirname + '/index.html'));
 const server = http.createServer(app);
@@ -56,7 +58,7 @@ function verify(initData) {
 }
 
 ludo.attach(server, verify, (r, winner) =>
-  record({ players: r.players.map(p => ({ id: p.uid })) }, { winner }));
+  record({ players: r.players.map(p => ({ id: p.uid })) }, { winner }), isOwner);
 
 io.use((socket, next) => {
   const user = verify(socket.handshake.auth.initData || '');
@@ -194,7 +196,9 @@ async function bot() {
       for (const u of await tg('getUpdates', { offset, timeout: 30 })) {
         offset = u.update_id + 1;
         const m = u.message;
-        if (!m?.text?.startsWith('/start') || m.chat.type !== 'private') continue;
+        if (m?.chat.type !== 'private') continue;
+        if (m.text === '/id') { await tg('sendMessage', { chat_id: m.chat.id, text: String(m.from.id) }); continue; }
+        if (!m.text?.startsWith('/start')) continue;
         const code = m.text.split(' ')[1];
         const url = !code ? URL_
           : code.startsWith('ludo_') ? `${URL_}/ludo?room=${encodeURIComponent(code.slice(5))}`
