@@ -6,6 +6,9 @@ araba otobüs tren uçak gemi bisiklet helikopter roket traktör güneş ay yıl
 göz kulak burun el ayak diş saç kalp şemsiye gözlük şapka ayakkabı çanta anahtar kilit makas kalem kitap balon uçurtma top
 gitar davul piyano keman pasta dondurma pizza hamburger simit çay kahve ekmek peynir yumurta doktor polis itfaiyeci aşçı korsan robot hayalet`.split(/\s+/);
 const MAX = 10, ROUNDS = 2, PICK = 15, DRAW = 80, SHOW = 5;
+// link yasağı: adres, t.me, "site . com", "site nokta com"
+const LINK = /(https?|tg):\/\/|www\.|(t|telegram)\s*\.\s*me\b|[\p{L}\d-]{2,}(\s*(\[\.\]|\(\.\))\s*|\.|\s+\.\s*|\s+nokta\s+)(com|net|org|info|io|gg|xyz|me|co|tr|ru|app|dev|site|online|shop|link|ly|tv|cc|biz|club|top|live)(?![\p{L}\d])/iu;
+const hasLink = t => LINK.test(t.normalize('NFKC').replace(/[\u200B-\u200F\u2060\uFEFF]/g, ''));
 const lower = t => t.toLocaleLowerCase('tr').trim();
 const distance1 = (a, b) => {   // tek harf farkı mı
   if (Math.abs(a.length - b.length) > 1 || a === b) return false;
@@ -14,17 +17,18 @@ const distance1 = (a, b) => {   // tek harf farkı mı
   return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i);
 };
 
-function attach(io, verify, onWin, botName) {
+function attach(io, verify, onWin, botName, isOwner) {
   const nsp = io.of('/ciz'), rooms = new Map();
   nsp.use((s, next) => {
     const u = verify(s.handshake.auth.initData || '');
     if (!u) return next(new Error('auth'));
     s.user = { id: u.id, name: String(u.first_name || 'Oyuncu').slice(0, 20) };
+    if (hasLink(s.user.name)) s.user.name = 'Oyuncu';
     next();
   });
 
   const online = r => r.players.filter(p => p.on);
-  const say = (r, text, kind = 'info', to = r.code) => nsp.to(to).emit('chat', { text, kind });
+  const say = (r, text, kind = 'info', to = r.code, founder = false) => nsp.to(to).emit('chat', { text, kind, founder });
   function send(r) {
     r.touched = Date.now();
     for (const p of online(r)) {
@@ -35,7 +39,7 @@ function attach(io, verify, onWin, botName) {
         left: Math.max(0, Math.ceil((r.ends - Date.now()) / 1000)),
         word: !r.word ? '' : knows ? r.word : [...r.word].map((c, i) => r.hints.has(i) ? c : '_').join(' '),
         choices: drawer && r.phase === 'pick' ? r.choices : [],
-        players: r.players.map(q => ({ id: q.id, name: q.name, score: q.score, on: q.on, ok: r.guessed.has(q.id) }))
+        players: r.players.map(q => ({ id: q.id, name: q.name, score: q.score, on: q.on, ok: r.guessed.has(q.id), founder: isOwner(q.id) }))
       });
     }
   }
@@ -138,23 +142,18 @@ function attach(io, verify, onWin, botName) {
     });
     s.on('clear', () => { if (player() && r.phase === 'draw' && r.drawer === me.id) { r.strokes = []; redraw(); } });
 
-    s.on('talk', raw => {
-      const p = player(), text = String(raw || '').trim().slice(0, 60);
-      if (!p || !text || Date.now() - (p.last || 0) < 500) return;
-      p.last = Date.now();
-      if (r.phase === 'draw' && lower(text).includes(r.word)) return say(r, 'Kelimeyi sohbette yazamazsın.', 'info', s.id);
-      say(r, `${p.name}: ${text}`, 'talk');
-    });
     s.on('skip', () => { if (player() && r.phase === 'draw' && r.drawer === me.id) reveal(r, 'Çizen pas geçti.'); });
 
     s.on('chat', raw => {
       const p = player(), text = String(raw || '').trim().slice(0, 60);
       if (!p || !text || Date.now() - (p.last || 0) < 500) return;
       p.last = Date.now();
+      if (hasLink(String(raw))) return say(r, 'Link paylaşmak yasak, mesajın silindi.', 'close', s.id);
       if (r.phase === 'draw') {
-        if (p.id === r.drawer || r.guessed.has(p.id)) return say(r, 'Tur bitene kadar yazamazsın.', 'info', s.id);
-        const guess = lower(text);
-        if (guess === r.word) {
+        const guess = lower(text), knows = p.id === r.drawer || r.guessed.has(p.id);
+        // kelimeyi bilenler sohbet edebilir ama kelimeyi yazamaz
+        if (knows && guess.includes(r.word)) return say(r, 'Kelimeyi sohbette yazamazsın.', 'info', s.id);
+        if (!knows && guess === r.word) {
           r.guessed.add(p.id);
           p.score += 50 + Math.ceil(Math.max(0, r.ends - Date.now()) / 1000);
           const d = r.players.find(q => q.id === r.drawer);
@@ -162,9 +161,10 @@ function attach(io, verify, onWin, botName) {
           say(r, `${p.name} doğru bildi!`, 'good');
           return allGuessed(r) ? reveal(r, 'Herkes bildi.') : send(r);
         }
-        if (distance1(guess, r.word)) return say(r, `“${text}” çok yakın!`, 'close', s.id);
+        if (!knows && distance1(guess, r.word)) return say(r, `“${text}” çok yakın!`, 'close', s.id);
       }
-      say(r, `${p.name}: ${text}`, 'msg');
+      if (r.phase === 'draw' && lower(text).includes(r.word)) return say(r, 'Kelimeyi cümle içinde yazma.', 'info', s.id);
+      say(r, `${p.name}: ${text}`, 'msg', r.code, isOwner(p.id));
     });
 
     s.on('disconnect', () => {
@@ -185,4 +185,4 @@ function attach(io, verify, onWin, botName) {
       if (!online(r).length && Date.now() - r.touched > 600e3) { stop(r); rooms.delete(code); }
   }, 60e3).unref();
 }
-module.exports = { attach };
+module.exports = { attach, hasLink };

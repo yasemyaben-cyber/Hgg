@@ -67,7 +67,7 @@ function attach(server, verify, onWin, isOwner) {
       const msg = JSON.stringify({
         type: 'state', code: r.code, phase: r.phase, tok: r.tok, turn: r.turn, dice: r.dice, seq: r.seq,
         msg: r.msg, winner: r.winner, rigged: r.rigged, you, owner: isOwner(uid),
-        players: r.players.map(p => ({ name: p.name, color: p.color, on: r.socks.has(p.uid) })),
+        players: r.players.map(p => ({ name: p.name, color: p.color, on: r.socks.has(p.uid), founder: isOwner(p.uid) })),
         movable: r.phase === 'move' && you === r.turn ? movable(r) : []
       });
       socks.forEach(ws => ws.send(msg));

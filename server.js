@@ -59,7 +59,7 @@ function verify(initData) {
 
 ludo.attach(server, verify, (r, winner) =>
   record({ players: r.players.map(p => ({ id: p.uid })) }, { winner }), isOwner);
-ciz.attach(io, verify, (players, winner) => record({ players }, { winner }), () => botName);
+ciz.attach(io, verify, (players, winner) => record({ players }, { winner }), () => botName, isOwner);
 
 io.use((socket, next) => {
   const user = verify(socket.handshake.auth.initData || '');
