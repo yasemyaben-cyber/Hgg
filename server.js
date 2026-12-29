@@ -92,7 +92,7 @@ function broadcast(room) {
   const game = games[room.type];
   const view = game.view(room.state, room.resigned);
   // açılış animasyonu bitmeden botlar oynamasın
-  if (room.state.reveal && room.state.reveal.id !== room.shown) { room.shown = room.state.reveal.id; room.wait = Date.now() + 6500; }
+  if (room.state.reveal && room.state.reveal.id !== room.shown) { room.shown = room.state.reveal.id; room.wait = Date.now() + 8000; }
   // botlu oyunlar istatistiğe yazılmaz
   if (view.over && !room.recorded && !room.players.some(p => p.bot)) {
     room.recorded = true;
@@ -115,7 +115,7 @@ function broadcast(room) {
       room.timer = null;
       try { game.botPlay(room.state); broadcast(room); }
       catch (e) { console.error('bot:', e); }
-    }, Math.max(1500, (room.wait || 0) - Date.now()));
+    }, Math.max(2300, (room.wait || 0) - Date.now()));
 }
 
 io.on('connection', socket => {

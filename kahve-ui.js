@@ -1,6 +1,6 @@
 const NAMES = { K: 'Papaz', Q: 'Kız', A: 'As', J: 'Joker' };
 const MARK = { K: '♚', Q: '♛', A: '♠', J: '★' };
-let chosen = [], lastSeq = null, seenReveal = null, audio, introDue = true;
+let feed = [], chosen = [], lastRound = null, lastSeq = null, seenReveal = null, audio, introDue = true;
 // [ad, ten, saç, gömlek, başlık, bıyık, gözlük]
 const CAST = [
   ['Kasketli Rıza', '#e8b58a', '#555', '#2e6b8a', 'kasket', 1, 0], ['Fesli Hamdi', '#d99d73', '#222', '#6b2e2e', 'fes', 1, 0],
@@ -37,6 +37,73 @@ const card = (parent, c) => {
   if (c) { make(d, '', MARK[c]); make(d, '', NAMES[c]); }
   return d;
 };
+
+// kartlar oynayanın koltuğundan ortaya uçar, büyük yazı kayarak geçer
+function throwCards(scene, k, places, count, text) {
+  const from = scene.querySelector('.guy.' + places[k])?.getBoundingClientRect();
+  scene.querySelectorAll('.pile .kc').forEach((c, i) => {
+    if (!from) return;
+    const to = c.getBoundingClientRect();
+    c.animate([{ translate: `${from.x + from.width / 2 - to.x - to.width / 2}px ${from.y - to.y}px`, scale: .4, transform: 'rotate(-540deg)' },
+      { translate: '0 0', scale: 1, transform: 'none' }], { duration: 600, delay: i * 180, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+    beep(180, i * .18 + .55, .07);
+  });
+  document.querySelector('.shout')?.remove();
+  const b = make(document.body, 'shout', text);
+  b.animate([{ translate: '-150% 0' }, { translate: '-50% 0', offset: .15 }, { translate: '-50% 0', offset: .85 }, { translate: '80% 0', opacity: 0 }], 2100)
+    .onfinish = () => b.remove();
+  tg.HapticFeedback?.impactOccurred('medium');
+}
+function burst(parent, icons, count) {
+  for (let i = 0; i < count; i++) {
+    const p = make(parent, 'spark', icons[i % icons.length]);
+    const a = Math.random() * 6.28, d = 90 + Math.random() * 180;
+    p.animate([{ transform: 'translate(0,0) scale(.3)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px) rotate(${a * 120}deg) scale(1.4)`, opacity: 0 }],
+      { duration: 900 + Math.random() * 500, easing: 'ease-out', fill: 'both' }).onfinish = () => p.remove();
+  }
+}
+// Yalancı!, kartlar açılır, kaybeden kahvesini içer
+function showReveal(r, who) {
+  document.querySelector('.reveal')?.remove();
+  document.querySelector('.shout')?.remove();
+  const box = make(document.body, 'reveal');
+  const later = (ms, fn) => setTimeout(() => box.isConnected && fn(), ms);
+  const stamp = make(box, 'stamp', 'YALANCI!');
+  stamp.animate([{ scale: 5, opacity: 0, rotate: '20deg' }, { scale: 1, opacity: 1, rotate: '-8deg' }], { duration: 350, easing: 'ease-in' });
+  make(box, '', `${who(r.caller)}, ${who(r.accused)} için bağırdı`);
+  const row = make(box, 'row');
+  r.cards.forEach((c, i) => {
+    const el = card(row, c);
+    el.classList.add(c === r.table || c === 'J' ? 'true' : 'lie');
+    el.animate([{ transform: 'rotateY(180deg) translateY(-40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 500, delay: 700 + i * 350, fill: 'backwards' });
+    beep(500 + i * 80, .7 + i * .35);
+  });
+  const text = make(box, 'verdict', '');
+  const stage = make(box, 'stage');
+  const face = make(stage, 'drinker');
+  face.innerHTML = portrait(state.players[r.loser].char);
+  const cup = make(stage, 'bigcup', '☕');
+  for (let i = 0; i < 3; i++) make(cup, 'steam').style.animationDelay = i * .4 + 's';
+  later(1900, () => {
+    text.textContent = r.liar ? `Blöfmüş! ${who(r.accused)} kahveyi içiyor` : `Doğruymuş! ${who(r.caller)} kahveyi içiyor`;
+    cup.animate([{ transform: 'none' }, { transform: 'translate(-70px,-6px) rotate(-55deg)', offset: .35 },
+      { transform: 'translate(-70px,-14px) rotate(-85deg)', offset: .75 }, { transform: 'none' }], 1800);
+    [0, .35, .7].forEach(t => beep(140, .5 + t, .15));   // yudum sesleri
+  });
+  later(3900, () => {
+    const end = make(box, 'result' + (r.out ? ' bad' : ''), r.out ? 'TUZLU KAHVE! ELENDİ' : 'Oh, bu tatlıymış');
+    end.animate([{ scale: 3, opacity: 0 }, { scale: 1, opacity: 1 }], 350);
+    burst(stage, r.out ? ['🧂', '💥', '💦'] : ['✨', '☕', '💛'], r.out ? 36 : 18);
+    if (r.out) {
+      box.classList.add('salted');
+      face.animate([0, -14, 14, -10, 10, -6, 6, 0].map(x => ({ translate: `${x}px 0`, filter: x ? 'hue-rotate(70deg) saturate(2)' : 'grayscale(.8)' })), { duration: 900, fill: 'forwards' });
+      box.animate([0, -10, 9, -7, 5, 0].map(x => ({ translate: `${x}px ${-x}px` })), 450);
+      beep(110, 0, .7); beep(82, .2, .9);
+    } else { beep(660); beep(880, .12); beep(1100, .24, .3); }
+    tg.HapticFeedback?.notificationOccurred(r.out ? 'error' : 'success');
+  });
+  later(5900, () => box.remove());
+}
 
 // oyun başında oyuncular tek tek gelir, sonra elin kartı açılır
 function announce(players, table, cast) {
@@ -92,6 +159,8 @@ function drawKahve() {
     if (waiting) return;
     if (!state.alive[s]) { el.classList.add('out'); make(el, 'role', 'Elendi'); return; }
     make(el, 'role', `${state.counts[s]} kart, ${state.cups[s]} fincan`);
+    const cups = make(el, 'cups');
+    for (let i = 0; i < 3; i++) make(cups, 'cup' + (i < state.cups[s] ? '' : ' drunk'));
     if (state.last?.seat === s) make(el, 'bubble', `${state.last.n} tane ${NAMES[state.table]}!`);
   });
 
@@ -111,8 +180,17 @@ function drawKahve() {
     : mine ? (state.mustCall ? 'Yalancı demek zorundasın' : 'SIRA SENDE') : `Sıra: ${who(state.turn)}`;
   make(scene, 'claim', `Masada: ${NAMES[state.table]}`);
   if (lastSeq !== state.seq) chosen = [];
+  if (introDue) feed = [];
   const news = lastSeq !== null && lastSeq !== state.seq;
   lastSeq = state.seq;
+  let played = null;
+  if (news && state.last && state.reveal?.id === (seenReveal ?? undefined)) {
+    played = `${who(state.last.seat)} ${state.last.n} kart oynadı: ${state.last.n} tane ${NAMES[state.table]}`;
+    feed = [played, ...feed].slice(0, 2);
+  }
+  const log = make(root, 'feed');
+  for (const t of feed) make(log, '', t);
+  root.insertBefore(log, scene);
   if (state.last) {
     const pile = make(scene, 'pile');
     for (let i = 0; i < state.last.n; i++) {
@@ -130,16 +208,19 @@ function drawKahve() {
   btn(acts, `Kart at (${chosen.length})`, () => socket.emit('move', { play: chosen }), mine && !state.mustCall && chosen.length > 0).className = 'go';
   btn(acts, 'Yalancı!', () => socket.emit('move', { call: true }), mine && !!state.last).className = 'liar';
 
+  if (played) throwCards(scene, places.indexOf(places[(state.last.seat - seat + n) % n]), places, state.last.n, played);
   const r = state.reveal;
   if (introDue) { introDue = false; if (!r && !state.over) announce(state.players, state.table, true); }
   else if (r && r.id !== seenReveal) {
     showReveal(r, who);
-    if (!state.over) { const t = state.table; setTimeout(() => state?.type === 'kahve' && announce(state.players, t, false), 4500); }
+    // yeni masa kartı yalnızca yeni el dağıtılınca gösterilir
+    if (!state.over && state.round !== lastRound) { const t = state.table; setTimeout(() => state?.type === 'kahve' && announce(state.players, t, false), 6200); }
   }
   seenReveal = r ? r.id : null;
+  lastRound = state.round;
 
   if (state.over && !ended) {
     ended = true;
-    endTimer = setTimeout(() => showEnd(state.result.winner === seat ? 'win' : 'lose'), 4600);
+    endTimer = setTimeout(() => showEnd(state.result.winner === seat ? 'win' : 'lose'), 6200);
   } else if (!state.over && ended) { ended = false; introDue = false; closeEnd(); announce(state.players, state.table, true); }
 }

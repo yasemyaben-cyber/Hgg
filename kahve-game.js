@@ -4,7 +4,7 @@ function deal(g, starter) {
   const deck = [...'KKKKKKQQQQQQAAAAAAJJ'];
   for (let i = deck.length - 1; i > 0; i--) { const j = randomInt(i + 1); [deck[i], deck[j]] = [deck[j], deck[i]]; }
   g.hands = g.alive.map(a => a ? deck.splice(0, 5) : []);
-  g.table = 'KQA'[randomInt(3)]; g.turn = starter; g.last = null;
+  g.table = 'KQA'[randomInt(3)]; g.turn = starter; g.last = null; g.round = (g.round || 0) + 1;
 }
 const after = (g, s, ok) => g.alive.map((_, k) => (s + k + 1) % g.alive.length).filter(x => x !== s).find(x => g.alive[x] && ok(x));
 const winner = g => g.alive.filter(Boolean).length === 1 ? g.alive.indexOf(true) : null;
@@ -19,7 +19,12 @@ function move(g, seat, m) {
     const out = randomInt(g.cups[loser]) === 0;   // kalan fincanların biri tuzlu
     if (out) g.alive[loser] = false; else g.cups[loser]--;
     g.reveal = { id: ++g.seq, caller: seat, accused: g.last.seat, cards: g.last.cards, table: g.table, liar, loser, out };
-    deal(g, out ? after(g, loser, () => true) : loser);
+    // el ve masa kartı korunur; yalnızca oynayacak kart kalmayınca yeniden dağıtılır
+    if (out) g.hands[loser] = [];
+    g.last = null; g.turn = loser;
+    if (g.alive.filter((a, i) => a && g.hands[i].length).length < 2)
+      deal(g, out ? after(g, loser, () => true) : loser);
+    else if (!g.alive[loser] || !g.hands[loser].length) g.turn = after(g, loser, x => g.hands[x].length);
     return true;
   }
   const pick = m.play;
@@ -34,7 +39,7 @@ function move(g, seat, m) {
 function botPlay(g) {
   const s = g.turn, hand = g.hands[s];
   const good = hand.map((c, i) => i).filter(i => hand[i] === g.table || hand[i] === 'J');
-  if (g.last && (mustCall(g) || g.last.cards.length + good.length > 8 || randomInt(100) < 8 + 10 * g.last.cards.length))
+  if (g.last && (mustCall(g) || g.last.cards.length + good.length > 8 || randomInt(100) < 5 + 7 * g.last.cards.length))
     return move(g, s, { call: true });
   const honest = good.length && randomInt(100) < 75;
   return move(g, s, { play: honest ? good.slice(0, 1 + randomInt(2)) : [randomInt(hand.length)] });
@@ -43,14 +48,14 @@ function botPlay(g) {
 module.exports = {
   seats: 4, move, botPlay,
   create(n = 4) {
-    const g = { alive: Array(n).fill(true), cups: Array(n).fill(6), seq: 0, reveal: null };
+    const g = { alive: Array(n).fill(true), cups: Array(n).fill(3), seq: 0, reveal: null };
     deal(g, randomInt(n));
     return g;
   },
   view(g, resigned, seat = -1) {
     const w = winner(g);
     return {
-      table: g.table, turn: g.turn, hand: g.hands[seat] || [], counts: g.hands.map(h => h.length),
+      table: g.table, round: g.round, turn: g.turn, hand: g.hands[seat] || [], counts: g.hands.map(h => h.length),
       cups: g.cups, alive: g.alive, seq: g.seq, reveal: g.reveal, mustCall: !!mustCall(g),
       last: g.last && { seat: g.last.seat, n: g.last.cards.length },
       over: w !== null, result: w === null ? null : { winner: w }
