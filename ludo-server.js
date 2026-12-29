@@ -57,7 +57,7 @@ function move(r, i, onWin) {
   if (!extra) next(r);
 }
 
-function attach(server, verify, onWin, isOwner) {
+function attach(server, verify, onWin, isOwner, tagOf) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 2048 });
 
   function send(r) {
@@ -67,7 +67,7 @@ function attach(server, verify, onWin, isOwner) {
       const msg = JSON.stringify({
         type: 'state', code: r.code, phase: r.phase, tok: r.tok, turn: r.turn, dice: r.dice, seq: r.seq,
         msg: r.msg, winner: r.winner, rigged: r.rigged, you, owner: isOwner(uid),
-        players: r.players.map(p => ({ name: p.name, color: p.color, on: r.socks.has(p.uid), founder: isOwner(p.uid) })),
+        players: r.players.map(p => ({ name: p.name, color: p.color, on: r.socks.has(p.uid), tag: tagOf(p.uid) })),
         movable: r.phase === 'move' && you === r.turn ? movable(r) : []
       });
       socks.forEach(ws => ws.send(msg));

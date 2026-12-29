@@ -43,8 +43,12 @@ h1,h2,.big{font-family:'Baloo 2',Nunito,sans-serif;margin:0;line-height:1.15}
 .link{display:block;margin:24px auto 0;background:none;border:0;color:#a99be0;font:inherit}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
-.kurucu{display:inline-block;width:max-content;margin:0 4px;padding:0 6px;border:2px solid transparent;border-radius:8px;font:800 11px/1.5 Nunito,sans-serif;letter-spacing:1px;color:#5ee7ff;text-shadow:0 0 4px #00c8ff,0 0 9px #008cff;vertical-align:middle;
- background:linear-gradient(#06143a,#06143a) padding-box,conic-gradient(from var(--a),#123a9c 0 55%,#2f7bff 72%,#b8fbff 86%,#123a9c) border-box;box-shadow:0 0 8px #1e90ff99;animation:tur 1.8s linear infinite}
+.kurucu{display:inline-block;width:max-content;margin:0 4px;padding:0 6px;border:2px solid transparent;border-radius:8px;font:800 11px/1.5 Nunito,sans-serif;letter-spacing:1px;color:var(--y);text-shadow:0 0 4px var(--g),0 0 9px var(--g);vertical-align:middle;
+ background:linear-gradient(var(--z),var(--z)) padding-box,conic-gradient(from var(--a),var(--d) 0 55%,var(--m) 72%,var(--l) 86%,var(--d)) border-box;box-shadow:0 0 8px var(--g);animation:tur 1.8s linear infinite}
+.kurucu{--y:#5ee7ff;--g:#008cff;--z:#06143a;--d:#123a9c;--m:#2f7bff;--l:#b8fbff}
+.kurucu.k-pembe{--y:#ff8ad8;--g:#ff1fa8;--z:#3a0628;--d:#8c1262;--m:#ff3dbb;--l:#ffd1f0}
+.kurucu.k-mor{--y:#d3a1ff;--g:#9b30ff;--z:#1f063a;--d:#4d129c;--m:#9d4dff;--l:#ead1ff}
+.kurucu.k-kirmizi{--y:#ff8a8a;--g:#ff1f1f;--z:#3a0606;--d:#8c1212;--m:#ff3d3d;--l:#ffd1c4}
 @keyframes tur{to{--a:360deg}}
 </style>
 </head>
@@ -212,7 +216,9 @@ if (who) {
   else $('avatar').textContent = who.first_name[0];
 }
 fetch('/config?init=' + encodeURIComponent(tg.initData)).then(r => r.json()).then(c => {
-  if (c.owner) $('pname').insertAdjacentHTML('beforeend', ' <span class="kurucu">[KURUCU]</span>');
+  if (!c.tag) return;
+  const x = document.createElement('span'); x.className = 'kurucu k-' + c.tag.c; x.textContent = `[${c.tag.t}]`;
+  $('pname').append(' ', x);
 }).catch(() => {});
 const loadStats = () => socket.emit('profile', s => {
   $('swin').textContent = s.win; $('slose').textContent = s.lose; $('sdraw').textContent = s.draw;

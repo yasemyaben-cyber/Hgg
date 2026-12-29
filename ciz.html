@@ -38,14 +38,60 @@ canvas{display:block;width:100%;aspect-ratio:4/3;max-height:42vh;object-fit:cont
 form{display:flex;border-top:2px solid #e8eefc}input{flex:1;min-width:0;padding:7px 8px;font-size:16px;outline:0}form button{box-shadow:none;background:none;color:#2767d8}
 body.typing #wrap canvas{max-height:28vh}body.typing #tools{display:none}
 @property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
-.kurucu{display:inline-block;width:max-content;margin:0 4px;padding:0 6px;border:2px solid transparent;border-radius:8px;font:800 11px/1.5 Nunito,sans-serif;letter-spacing:1px;color:#5ee7ff;text-shadow:0 0 4px #00c8ff,0 0 9px #008cff;vertical-align:middle;
- background:linear-gradient(#06143a,#06143a) padding-box,conic-gradient(from var(--a),#123a9c 0 55%,#2f7bff 72%,#b8fbff 86%,#123a9c) border-box;box-shadow:0 0 8px #1e90ff99;animation:tur 1.8s linear infinite}
+.kurucu{display:inline-block;width:max-content;margin:0 4px;padding:0 6px;border:2px solid transparent;border-radius:8px;font:800 11px/1.5 Nunito,sans-serif;letter-spacing:1px;color:var(--y);text-shadow:0 0 4px var(--g),0 0 9px var(--g);vertical-align:middle;
+ background:linear-gradient(var(--z),var(--z)) padding-box,conic-gradient(from var(--a),var(--d) 0 55%,var(--m) 72%,var(--l) 86%,var(--d)) border-box;box-shadow:0 0 8px var(--g);animation:tur 1.8s linear infinite}
+.kurucu{--y:#5ee7ff;--g:#008cff;--z:#06143a;--d:#123a9c;--m:#2f7bff;--l:#b8fbff}
+.kurucu.k-pembe{--y:#ff8ad8;--g:#ff1fa8;--z:#3a0628;--d:#8c1262;--m:#ff3dbb;--l:#ffd1f0}
+.kurucu.k-mor{--y:#d3a1ff;--g:#9b30ff;--z:#1f063a;--d:#4d129c;--m:#9d4dff;--l:#ead1ff}
+.kurucu.k-kirmizi{--y:#ff8a8a;--g:#ff1f1f;--z:#3a0606;--d:#8c1212;--m:#ff3d3d;--l:#ffd1c4}
 @keyframes tur{to{--a:360deg}}
 .p .kurucu{margin:0;padding:0 3px;letter-spacing:0;font-size:10px}
+#menu{position:fixed;inset:0;z-index:10;overflow-y:auto;background:#2767d8 radial-gradient(#ffffff26 2px,#0000 2px) 0 0/22px 22px;padding:16px}
+#menu>div{max-width:420px;margin:auto;display:flex;flex-direction:column;gap:12px;text-align:center}
+#menu h1{margin:12px 0 0;color:#fff;font:800 38px 'Baloo 2',sans-serif;text-shadow:0 4px 0 #14398a}#menu p{margin:0;color:#fff}
+#menu button{padding:14px;font-size:17px}#menu .opts{display:flex;gap:6px;padding:8px;flex-wrap:wrap}
+#menu .opts b{width:100%}#menu .opts button{flex:1;padding:8px 4px;font-size:14px;box-shadow:none;background:#e8eefc}#menu .opts .on{background:#ffcf2e}
+#menu .room{text-align:left;font-size:14px}.room small{display:block;color:#7a89b0}
+
+/* --- çizgi film teması --- */
+:root{--ink:#1b1256}
+body,#menu{background:linear-gradient(160deg,#6a2cf5,#2767ff 45%,#00b4d8,#6a2cf5) 0 0/300% 300%;animation:gok 14s ease infinite}
+@keyframes gok{50%{background-position:100% 100%}}
+body>*:not(#menu):not(#sky):not(.fx){position:relative;z-index:1}#menu{position:fixed!important;z-index:10!important}
+#sky{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}#menu #sky{display:none}
+#sky i,#sky2 i{position:absolute;bottom:-60px;font-style:normal;opacity:.35;animation:uc linear infinite}
+@keyframes uc{to{transform:translateY(-115vh) rotate(540deg)}}
+.card{border:3px solid var(--ink);box-shadow:0 6px 0 var(--ink)}
+button{border:3px solid var(--ink);box-shadow:0 5px 0 var(--ink);transition:transform .15s cubic-bezier(.3,2.5,.5,1)}
+button:active{transform:translateY(5px) scale(.94);box-shadow:none}
+#tools button{border:2px solid var(--ink)}#tools .on{transform:scale(1.15) rotate(-4deg)}
+.box h2{background:linear-gradient(90deg,#ff3d9a,#ff8a3d);font-size:15px}
+.logo{display:flex;justify-content:center;margin:18px 0 6px;font:800 58px/1 'Baloo 2',sans-serif}
+.logo span{color:#ffe14d;-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;text-shadow:0 8px 0 var(--ink);animation:zipla 1.4s cubic-bezier(.3,2,.5,1) infinite;white-space:pre}
+.logo span:nth-child(2n){color:#ff5fb0}.logo span:nth-child(3n){color:#4dffc3}
+@keyframes zipla{30%{transform:translateY(-18px) rotate(-9deg) scale(1.12,.9)}55%{transform:translateY(0) scale(.92,1.1)}}
+#view.pop>*:not(.logo){animation:firla .6s cubic-bezier(.2,1.8,.4,1) backwards}
+#view.pop>:nth-child(3){animation-delay:.08s}#view.pop>:nth-child(4){animation-delay:.16s}#view.pop>:nth-child(5){animation-delay:.24s}#view.pop>:nth-child(n+6){animation-delay:.32s}
+@keyframes firla{from{transform:translateY(60px) scale(.3) rotate(-8deg);opacity:0}}
+#word{display:flex;flex-wrap:wrap;justify-content:center;gap:3px}
+.tile{min-width:22px;padding:0 3px;border:2px solid var(--ink);border-radius:6px;background:#fff;box-shadow:0 3px 0 var(--ink);font-size:20px;text-transform:uppercase}
+.tile.open{background:#ffe14d}.tile.new{animation:cevir .7s cubic-bezier(.3,2,.5,1)}
+@keyframes cevir{from{transform:rotateY(540deg) scale(2)}}
+#hint{width:100%}
+#time.acil{background:#ff2e4d;color:#fff;animation:nabiz .5s infinite}@keyframes nabiz{50%{transform:scale(1.35) rotate(10deg)}}
+.log>div{animation:kay .45s cubic-bezier(.2,2,.4,1)}@keyframes kay{from{transform:translateX(-60px) scale(.6);opacity:0}}
+.log .good{background:#c9f4d9;border-radius:8px;padding:2px 6px;margin:2px 0}
+#cover{animation:firla .5s cubic-bezier(.2,1.8,.4,1);background:radial-gradient(circle,#6a2cf5ee,#1b1256f5)}
+#cover button{animation:firla .6s cubic-bezier(.2,1.8,.4,1) backwards}
+.fx{position:fixed;z-index:30;pointer-events:none;white-space:nowrap}
+.dev{left:50%;top:38%;font:800 46px 'Baloo 2',sans-serif;color:#ffe14d;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;text-shadow:0 9px 0 var(--ink)}
+#pencil{font-size:38px;left:0;top:0;line-height:1}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header class="card"><button id="back" aria-label="Oyun salonu">‹</button><div id="word">Çiz Bil</div><div id="time"></div><div id="prog"></div></header>
+<div id="menu" hidden><div id="view"></div></div>
+<header class="card"><button id="mute" aria-label="Ses">🔊</button><button id="back" aria-label="Oyun salonu">‹</button><div id="word">Çiz Bil</div><div id="time"></div><div id="prog"></div></header>
 <div id="wrap" class="card"><canvas id="c" width="800" height="600"></canvas><div id="cover">Bağlanıyor…</div></div>
 <div id="tools" class="card" hidden></div>
 <div id="bottom">
@@ -64,7 +110,7 @@ function button(box, label, fn, cls = '') {
   box.append(b); return b;
 }
 const el = (tag, text, cls = '') => { const d = document.createElement(tag); d.textContent = text; d.className = cls; return d; };
-const tag = () => el('span', '[KURUCU]', 'kurucu');
+const tagEl = x => el('span', `[${x.t}]`, 'kurucu k-' + x.c);
 
 function fill(x, y, hex) {
   const img = g.getImageData(0, 0, 800, 600), d = img.data;
@@ -93,16 +139,53 @@ function line([x1, y1, x2, y2, c, w]) {
   g.beginPath(); g.moveTo(x1 * 800, y1 * 600); g.lineTo(x2 * 800, y2 * 600); g.stroke();
 }
 
-socket.on('connect', () => socket.emit('enter', code));
+const opt = { mode: 'round', rounds: 2, target: 30, max: 10, access: 'invite' };
+let screen = 'home';
+const view = (...kids) => { $('menu').hidden = false; $('view').replaceChildren(logo(), ...kids); $('view').className = screen !== seen ? 'pop' : ''; seen = screen; };
+let seen;
+const logo = () => { const h = el('h1', '', 'logo'); [...'ÇİZ BİL'].forEach((c, i) => { const x = el('span', c); x.style.animationDelay = i * .1 + 's'; h.append(x); }); return h; };
+const big = (label, fn, cls = '') => { const b = button(document.createDocumentFragment(), label, fn, cls); return b; };
+function home(note = '') {
+  screen = 'home';
+  view(el('p', note || 'Çiz, tahmin et, yarış!'), big('➕ Oda Kur', setup, 'go'), big('🔍 Odaları Gör', list),
+    big('‹ Oyun Salonu', () => location.href = '/' + location.hash));
+}
+function setup() {
+  screen = 'setup';
+  const group = (title, key, items) => {
+    const box = el('div', '', 'opts card'); box.append(el('b', title));
+    items.forEach(([value, label]) => button(box, label, () => { opt[key] = value; setup(); }, opt[key] === value ? 'on' : ''));
+    return box;
+  };
+  view(group('Oyun nasıl bitsin?', 'mode', [['round', 'El sayısı'], ['score', 'Puan hedefi']]),
+    opt.mode === 'round' ? group('Kaç el? (her elde herkes bir kez çizer)', 'rounds', [[1, '1'], [2, '2'], [3, '3'], [5, '5']])
+      : group('Kaç puanda bitsin?', 'target', [[20, '20'], [30, '30'], [50, '50'], [80, '80']]),
+    group('En fazla kişi', 'max', [[4, '4'], [6, '6'], [10, '10']]),
+    group('Kimler katılabilir?', 'access', [['invite', '🔒 Sadece davet'], ['public', '🌍 Herkes']]),
+    big('Odayı kur', () => socket.emit('create', opt), 'go'), big('‹ Geri', () => home()));
+}
+function list() {
+  screen = 'list';
+  socket.emit('rooms', rooms => {
+    if (screen !== 'list') return;
+    const rows = rooms.map(r => {
+      const b = big(`${r.host} odası, ${r.count}/${r.max} ${r.playing ? '(oyunda)' : '(bekliyor)'}`, () => socket.emit('enter', r.code), 'room');
+      b.append(el('small', r.info)); return b;
+    });
+    view(...(rows.length ? rows : [el('p', 'Şu an açık oda yok. İlk odayı sen kur!')]), big('‹ Geri', () => home()));
+  });
+}
+setInterval(() => screen === 'list' && list(), 4000);
+socket.on('connect', () => code ? socket.emit('enter', code) : home());
 socket.on('connect_error', () => $('cover').textContent = 'Oyunu botun düğmesinden aç.');
 socket.on('disconnect', () => { $('cover').hidden = false; $('cover').textContent = 'Bağlantı koptu, yeniden deneniyor…'; });
-socket.on('problem', t => { code = null; $('cover').replaceChildren(t); button($('cover'), 'Yeni oda kur', () => socket.emit('enter'), 'go'); });
+socket.on('problem', t => { code = null; home(t); });
 socket.on('line', line);
 socket.on('redraw', all => { g.clearRect(0, 0, 800, 600); all.forEach(line); });
 socket.on('chat', m => {
   const log = $('log');
   const row = el('div', m.text, m.kind);
-  if (m.founder) row.prepend(tag());
+  if (m.tag) row.prepend(tagEl(m.tag));
   log.append(row);
   while (log.children.length > 60) log.firstChild.remove();
   log.scrollTop = 1e9;
@@ -141,12 +224,14 @@ button(tools, '🗑️', () => socket.emit('clear')).ariaLabel = 'Temizle';
 button(tools, 'Pas', () => socket.emit('skip'));
 
 socket.on('state', s => {
+  screen = 'room'; $('menu').hidden = true;
   st = s; code = s.code; ends = Date.now() + s.left * 1000;
   if (!drawing()) last = null;
   const drawer = s.players.find(p => p.id === s.drawer)?.name;
   const live = s.phase === 'draw' || s.phase === 'reveal';
   $('word').replaceChildren(live ? s.word : 'Çiz Bil');
-  if (s.round && s.phase !== 'over') $('word').append(el('span', drawing() ? `Bunu çiz! Tur ${s.round}/${s.rounds}` : `Tur ${s.round}/${s.rounds}`));
+  const goal = s.mode === 'round' ? `El ${s.round}/${s.rounds}` : `Hedef ${s.target} puan`;
+  if (s.round && s.phase !== 'over') $('word').append(el('span', drawing() ? `Bunu çiz! ${goal}` : goal));
   if ($('word').lastElementChild) $('word').lastElementChild.id = 'hint';
   $('players').replaceChildren(...[...s.players].sort((a, b) => b.score - a.score).map((p, i) => {
     const row = el('div', '', 'p' + (p.id === s.drawer ? ' drawer' : p.ok ? ' ok' : ''));
@@ -154,7 +239,7 @@ socket.on('state', s => {
     av.style.background = `hsl(${p.id % 360} 65% 50%)`;
     const info = document.createElement('div');
     info.append(el('b', p.name + (p.id === s.you ? ' (sen)' : '')), `#${i + 1}, ${p.score} puan${p.on ? '' : ' 📴'}`);
-    if (p.founder) info.append(document.createElement('br'), tag());
+    if (p.tag) info.append(document.createElement('br'), tagEl(p.tag));
     row.append(av, info); return row;
   }));
   tools.hidden = !drawing();
@@ -164,7 +249,7 @@ socket.on('state', s => {
     else box.append(`✏️ ${drawer} kelime seçiyor…`);
   } else if (!live) {
     const best = Math.max(...s.players.map(p => p.score)), n = s.players.filter(p => p.on).length;
-    box.append(s.phase === 'over' ? `🏆 ${s.players.filter(p => p.score === best).map(p => p.name).join(', ')} kazandı!` : `Oda hazır: ${n}/10 oyuncu`);
+    box.append(s.phase === 'over' ? `🏆 ${s.players.filter(p => p.score === best).map(p => p.name).join(', ')} kazandı!` : `Oda hazır: ${n}/${s.max} oyuncu`, el('small', s.info));
     button(box, '➕ Arkadaşını davet et', () => tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(s.link) + '&text=' + encodeURIComponent('Gel çizelim!')));
     if (s.host !== s.you) box.append(el('small', 'Kurucunun başlatması bekleniyor.'));
     else if (n < 2) box.append(el('small', 'Başlamak için en az 2 oyuncu gerekli.'));
@@ -184,7 +269,112 @@ $('form').onsubmit = e => {
 };
 // klavye açılınca tuval küçülür
 document.querySelectorAll('input').forEach(i => { i.onfocus = () => document.body.classList.add('typing'); i.onblur = () => document.body.classList.remove('typing'); });
-$('back').onclick = () => location.href = '/' + location.hash;
+$('back').onclick = () => location.href = '/ciz' + location.hash;
+</script>
+<script>
+// --- efektler ---
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let audio, sound = true, prev = null, lastTick = 0;
+$('mute').onclick = () => { sound = !sound; $('mute').textContent = sound ? '🔊' : '🔇'; };
+addEventListener('pointerdown', () => { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); });
+function beep(notes, type = 'triangle') {
+  if (!sound || !audio) return;
+  notes.forEach((f, i) => {
+    const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime + i * .09;
+    o.type = type; o.frequency.value = f; v.gain.setValueAtTime(.12, t); v.gain.exponentialRampToValueAtTime(.001, t + .18);
+    o.connect(v).connect(audio.destination); o.start(t); o.stop(t + .2);
+  });
+}
+function spawn(text, x, y, cls = '') {
+  const d = el('div', text, 'fx ' + cls); d.style.left = x + 'px'; d.style.top = y + 'px';
+  document.body.append(d); return d;
+}
+function burst(x, y, n = 60) {
+  if (calm) return;
+  const colors = ['#ffe14d', '#ff3d9a', '#4dffc3', '#4db8ff', '#ff8a3d'];
+  for (let i = 0; i < n; i++) {
+    const d = spawn(i % 9 ? '' : '⭐', x, y), a = Math.random() * 6.28, r = 60 + Math.random() * 190;
+    if (i % 9) d.style.cssText += `;width:9px;height:15px;border-radius:3px;background:${colors[i % 5]}`;
+    d.animate([{ transform: 'none' }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r - 90}px) rotate(${r * 4}deg) scale(1.5)`, offset: .45 },
+      { transform: `translate(${Math.cos(a) * r * 1.3}px,${innerHeight - y}px) rotate(${r * 9}deg)`, opacity: 0 }],
+      { duration: 1400 + Math.random() * 900, easing: 'cubic-bezier(.2,.6,.6,1)' }).onfinish = () => d.remove();
+  }
+}
+function shout(text) {
+  const d = spawn(text, 0, 0, 'dev'); d.style.left = d.style.top = '';
+  d.animate([{ transform: 'translateX(-50%) scale(5) rotate(-25deg)', opacity: 0 }, { transform: 'translateX(-50%) scale(.85) rotate(6deg)', opacity: 1, offset: .18 },
+    { transform: 'translateX(-50%) scale(1.1) rotate(-4deg)', offset: .28 }, { transform: 'translateX(-50%) scale(1) rotate(-3deg)', opacity: 1, offset: .8 },
+    { transform: 'translate(-50%,-160px) scale(.2) rotate(30deg)', opacity: 0 }], { duration: 1600 }).onfinish = () => d.remove();
+}
+const shake = () => !calm && $('wrap').animate([0, -14, 12, -9, 6, -3, 0].map(x => ({ transform: `translateX(${x}px) rotate(${x / 8}deg)` })), 450);
+const center = node => { const r = node.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+
+socket.on('chat', m => {
+  if (m.kind === 'good') { burst(...center($('wrap'))); shout('DOĞRU! 🎉'); shake(); beep([523, 659, 784, 1046]); tg.HapticFeedback?.notificationOccurred('success'); }
+  else if (m.kind === 'close') { shout(m.text.includes('yakın') ? 'ÇOK YAKIN! 🔥' : 'YASAK! ⛔'); shake(); beep([300, 220], 'sawtooth'); }
+  else beep([880], 'sine');
+});
+socket.on('state', s => {
+  const old = prev; prev = s;
+  // harf kutuları
+  if (s.phase === 'draw' || s.phase === 'reveal') {
+    const hidden = s.word.includes('_'), letters = hidden ? s.word.split(' ') : [...s.word];
+    const before = old && old.word ? (old.word.includes('_') ? old.word.split(' ') : [...old.word]) : [];
+    const hint = $('hint');
+    $('word').replaceChildren(...letters.map((c, i) => {
+      const t = el('span', c === '_' ? '\u00a0' : c.toLocaleUpperCase('tr'), 'tile' + (c !== '_' ? ' open' : '') + (before[i] !== c ? ' new' : ''));
+      t.style.animationDelay = old?.phase === s.phase ? '0s' : i * .08 + 's'; return t;
+    }), ...(hint ? [hint] : []));
+  }
+  if (!old) return;
+  if (s.phase !== old.phase) {
+    if (s.phase === 'pick') { shout(s.drawer === s.you ? 'SIRA SENDE! ✏️' : 'YENİ TUR!'); beep([392, 523, 659]); }
+    if (s.phase === 'draw') { shout('BAŞLA! 🚀'); beep([659, 988]); }
+    if (s.phase === 'reveal') { shout(s.word.toLocaleUpperCase('tr')); shake(); }
+    if (s.phase === 'over') {
+      shout('🏆 BİTTİ! 🏆'); beep([523, 659, 784, 659, 784, 1046, 1318]);
+      for (let i = 0; i < 6; i++) setTimeout(() => burst(Math.random() * innerWidth, 120 + Math.random() * 200, 45), i * 350);
+    }
+  }
+  // puan artışı satırdan fırlar
+  [...$('players').children].forEach(row => {
+    const name = row.querySelector('b').textContent.replace(' (sen)', '');
+    const p = s.players.find(q => q.name === name), o = old.players.find(q => q.id === p?.id);
+    if (!o || p.score <= o.score || calm) return;
+    const [x, y] = center(row), d = spawn('+' + (p.score - o.score), x, y, 'dev');
+    d.style.fontSize = '32px';
+    d.animate([{ transform: 'scale(.2)' }, { transform: 'translateY(-30px) scale(1.5)', offset: .3 }, { transform: 'translateY(-90px)', opacity: 0 }], 1500).onfinish = () => d.remove();
+    row.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18) rotate(-5deg)' }, { transform: 'scale(1)' }], { duration: 500, iterations: 2 });
+  });
+});
+// son 10 saniye
+setInterval(() => {
+  const left = Math.ceil((ends - Date.now()) / 1000), urgent = st?.phase === 'draw' && left > 0 && left <= 10;
+  $('time').classList.toggle('acil', urgent);
+  if (urgent && left !== lastTick) { lastTick = left; beep([left <= 3 ? 1200 : 800], 'square'); }
+}, 200);
+// çizen için kalem imleci ve iz
+const pencil = spawn('✏️', 0, 0); pencil.id = 'pencil'; pencil.hidden = true;
+let sparkAt = 0;
+cv.addEventListener('pointermove', e => {
+  if (!drawing() || !last) return;
+  pencil.hidden = false; pencil.style.transform = `translate(${e.clientX - 4}px,${e.clientY - 40}px) rotate(${Math.sin(Date.now() / 60) * 12}deg)`;
+  if (calm || Date.now() - sparkAt < 70) return;
+  sparkAt = Date.now();
+  const d = spawn('✨', e.clientX - 8, e.clientY - 8);
+  d.animate([{ opacity: 1 }, { transform: `translate(${Math.random() * 40 - 20}px,30px) scale(.2)`, opacity: 0 }], 500).onfinish = () => d.remove();
+});
+['pointerup', 'pointercancel'].forEach(n => cv.addEventListener(n, () => pencil.hidden = true));
+// uçuşan çizim malzemeleri
+const sky = el('div', ''); sky.id = 'sky';
+for (let i = 0; i < 18; i++) {
+  const x = el('i', ['✏️', '🎨', '⭐', '🖌️', '❓', '💡'][i % 6]);
+  x.style.cssText = `left:${Math.random() * 96}%;font-size:${18 + Math.random() * 30}px;animation-duration:${9 + Math.random() * 12}s;animation-delay:-${Math.random() * 20}s`;
+  sky.append(x);
+}
+document.body.prepend(sky);
+const menuSky = sky.cloneNode(true); menuSky.id = 'sky2'; menuSky.style.cssText = 'position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1';
+$('menu').prepend(menuSky);
 </script>
 </body>
 </html>

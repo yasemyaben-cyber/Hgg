@@ -182,8 +182,12 @@ body.playing svg{border-radius:12px;box-shadow:0 0 0 3px #d4a017,0 0 0 4px #7a52
 body.playing #pickDice button{width:38px;height:38px;padding:0;margin:0}
 @media (orientation:landscape) and (min-aspect-ratio:13/10){body.playing #pickDice{grid-column:2;grid-row:4;align-self:end}}
 @property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
-.kurucu{display:inline-block;width:max-content;margin:0 4px;padding:0 6px;border:2px solid transparent;border-radius:8px;font:800 11px/1.5 Nunito,sans-serif;letter-spacing:1px;color:#5ee7ff;text-shadow:0 0 4px #00c8ff,0 0 9px #008cff;vertical-align:middle;
- background:linear-gradient(#06143a,#06143a) padding-box,conic-gradient(from var(--a),#123a9c 0 55%,#2f7bff 72%,#b8fbff 86%,#123a9c) border-box;box-shadow:0 0 8px #1e90ff99;animation:tur 1.8s linear infinite}
+.kurucu{display:inline-block;width:max-content;margin:0 4px;padding:0 6px;border:2px solid transparent;border-radius:8px;font:800 11px/1.5 Nunito,sans-serif;letter-spacing:1px;color:var(--y);text-shadow:0 0 4px var(--g),0 0 9px var(--g);vertical-align:middle;
+ background:linear-gradient(var(--z),var(--z)) padding-box,conic-gradient(from var(--a),var(--d) 0 55%,var(--m) 72%,var(--l) 86%,var(--d)) border-box;box-shadow:0 0 8px var(--g);animation:tur 1.8s linear infinite}
+.kurucu{--y:#5ee7ff;--g:#008cff;--z:#06143a;--d:#123a9c;--m:#2f7bff;--l:#b8fbff}
+.kurucu.k-pembe{--y:#ff8ad8;--g:#ff1fa8;--z:#3a0628;--d:#8c1262;--m:#ff3dbb;--l:#ffd1f0}
+.kurucu.k-mor{--y:#d3a1ff;--g:#9b30ff;--z:#1f063a;--d:#4d129c;--m:#9d4dff;--l:#ead1ff}
+.kurucu.k-kirmizi{--y:#ff8a8a;--g:#ff1f1f;--z:#3a0606;--d:#8c1212;--m:#ff3d3d;--l:#ffd1c4}
 @keyframes tur{to{--a:360deg}}
 </style>
 </head>
@@ -526,8 +530,8 @@ function cards(){
   setNames();
 }
 let NAMEOF=[],OFF=[];
-const KT='<span class="kurucu">[KURUCU]</span>';
-function setNames(){for(let k=0;k<N;k++){const e=$('pnm'+k);if(e)e.textContent=(NAMEOF[k]||'')+(OFF[k]?' 📴':'');if(e&&ONLINE&&OS&&OS.players[k]&&OS.players[k].founder)e.insertAdjacentHTML('afterend',e.parentNode.querySelector('.kurucu')?'':KT)}}
+const KT=x=>x?`<span class="kurucu k-${x.c}">[${esc(x.t)}]</span>`:'';
+function setNames(){for(let k=0;k<N;k++){const e=$('pnm'+k);if(e)e.textContent=(NAMEOF[k]||'')+(OFF[k]?' 📴':'');if(e&&ONLINE&&OS&&OS.players[k]&&OS.players[k].tag)e.insertAdjacentHTML('afterend',e.parentNode.querySelector('.kurucu')?'':KT(OS.players[k].tag))}}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function ui(){
   for(let k=0;k<N;k++){
@@ -826,7 +830,7 @@ function showLobby(st){
   const n=st.players.length;
   $('lobList').innerHTML=st.players.map((p,i)=>{
     const c=n==2?i*2:i;
-    return `<div class="row"><i style="background:radial-gradient(circle at 35% 30%,${shade(COLS[c],.6)},${COLS[c]} 60%,${shade(COLS[c],-.4)})"></i><span><b>${esc(p.name)}</b>${p.founder?KT:''}${i==ME?' (sen)':''}${i==0?' 👑':''}<small>${NAMES[c]}${p.on?'':' · bağlantı yok'}</small></span></div>`;
+    return `<div class="row"><i style="background:radial-gradient(circle at 35% 30%,${shade(COLS[c],.6)},${COLS[c]} 60%,${shade(COLS[c],-.4)})"></i><span><b>${esc(p.name)}</b>${KT(p.tag)}${i==ME?' (sen)':''}${i==0?' 👑':''}<small>${NAMES[c]}${p.on?'':' · bağlantı yok'}</small></span></div>`;
   }).join('');
   const host=ME==0,sb=$('startBtn');
   sb.hidden=!host;sb.disabled=n<2;

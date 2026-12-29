@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const { Server } = require('socket.io');
 const chess = require('./chess-game');
 const ciz = require('./ciz-server');
+const { tagOf, command } = require('./tags');
 
 const TOKEN = process.env.BOT_TOKEN;
 const URL_ = process.env.PUBLIC_URL ||
@@ -16,7 +17,8 @@ if (!TOKEN || !URL_) {
 const app = express();
 app.get('/ludo', (req, res) => res.sendFile(__dirname + '/ludo.html'));
 app.get('/config', (req, res) => res.json({ bot: botName, app: '',
-  owner: isOwner(verify(String(req.query.init || ''))?.id) }));
+  owner: isOwner(verify(String(req.query.init || ''))?.id),
+  tag: tagOf(verify(String(req.query.init || ''))?.id) }));
 const isOwner = id => !!process.env.OWNER_ID && String(id) === process.env.OWNER_ID.trim();
 app.get('/ciz', (req, res) => res.sendFile(__dirname + '/ciz.html'));
 app.get('/', (req, res) => res.sendFile(__dirname + '/index.html'));
@@ -58,8 +60,8 @@ function verify(initData) {
 }
 
 ludo.attach(server, verify, (r, winner) =>
-  record({ players: r.players.map(p => ({ id: p.uid })) }, { winner }), isOwner);
-ciz.attach(io, verify, (players, winner) => record({ players }, { winner }), () => botName, isOwner);
+  record({ players: r.players.map(p => ({ id: p.uid })) }, { winner }), isOwner, tagOf);
+ciz.attach(io, verify, (players, winner) => record({ players }, { winner }), () => botName, tagOf);
 
 io.use((socket, next) => {
   const user = verify(socket.handshake.auth.initData || '');
@@ -184,6 +186,8 @@ async function bot() {
         const m = u.message;
         if (m?.chat.type !== 'private') continue;
         if (m.text === '/id') { await tg('sendMessage', { chat_id: m.chat.id, text: String(m.from.id) }); continue; }
+        const answer = m.text?.startsWith('/tag') ? command(m.from.id, m.text) : null;
+        if (answer) { await tg('sendMessage', { chat_id: m.chat.id, text: answer }); continue; }
         if (!m.text?.startsWith('/start')) continue;
         const code = m.text.split(' ')[1];
         const url = !code ? URL_

@@ -5,10 +5,15 @@ ev okul hastane cami köprü kale çadır apartman masa sandalye yatak dolap ayn
 araba otobüs tren uçak gemi bisiklet helikopter roket traktör güneş ay yıldız bulut yağmur kar şimşek gökkuşağı ağaç çiçek dağ deniz ada volkan
 göz kulak burun el ayak diş saç kalp şemsiye gözlük şapka ayakkabı çanta anahtar kilit makas kalem kitap balon uçurtma top
 gitar davul piyano keman pasta dondurma pizza hamburger simit çay kahve ekmek peynir yumurta doktor polis itfaiyeci aşçı korsan robot hayalet`.split(/\s+/);
-const MAX = 10, ROUNDS = 2, PICK = 15, DRAW = 80, SHOW = 5;
+const PICK = 15, DRAW = 80, SHOW = 5;
 // link yasağı: adres, t.me, "site . com", "site nokta com"
 const LINK = /(https?|tg):\/\/|www\.|(t|telegram)\s*\.\s*me\b|[\p{L}\d-]{2,}(\s*(\[\.\]|\(\.\))\s*|\.|\s+\.\s*|\s+nokta\s+)(com|net|org|info|io|gg|xyz|me|co|tr|ru|app|dev|site|online|shop|link|ly|tv|cc|biz|club|top|live)(?![\p{L}\d])/iu;
 const hasLink = t => LINK.test(t.normalize('NFKC').replace(/[\u200B-\u200F\u2060\uFEFF]/g, ''));
+// izin verilen oda ayarları (ilk değer varsayılan değil, d alanı varsayılan)
+const OPTIONS = { mode: { list: ['round', 'score'], d: 'round' }, rounds: { list: [1, 2, 3, 5], d: 2 },
+  target: { list: [20, 30, 50, 80], d: 30 }, max: { list: [4, 6, 10], d: 10 }, access: { list: ['invite', 'public'], d: 'invite' } };
+const settings = raw => Object.fromEntries(Object.entries(OPTIONS).map(([k, o]) => [k, o.list.includes(raw?.[k]) ? raw[k] : o.d]));
+const info = o => `${o.mode === 'round' ? o.rounds + ' el' : o.target + ' puana kadar'}, en fazla ${o.max} kişi, ${o.access === 'public' ? 'herkese açık' : 'sadece davet'}`;
 const lower = t => t.toLocaleLowerCase('tr').trim();
 const distance1 = (a, b) => {   // tek harf farkı mı
   if (Math.abs(a.length - b.length) > 1 || a === b) return false;
@@ -17,7 +22,7 @@ const distance1 = (a, b) => {   // tek harf farkı mı
   return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i);
 };
 
-function attach(io, verify, onWin, botName, isOwner) {
+function attach(io, verify, onWin, botName, tagOf) {
   const nsp = io.of('/ciz'), rooms = new Map();
   nsp.use((s, next) => {
     const u = verify(s.handshake.auth.initData || '');
@@ -28,18 +33,18 @@ function attach(io, verify, onWin, botName, isOwner) {
   });
 
   const online = r => r.players.filter(p => p.on);
-  const say = (r, text, kind = 'info', to = r.code, founder = false) => nsp.to(to).emit('chat', { text, kind, founder });
+  const say = (r, text, kind = 'info', to = r.code, tag = null) => nsp.to(to).emit('chat', { text, kind, tag });
   function send(r) {
     r.touched = Date.now();
     for (const p of online(r)) {
       const drawer = r.drawer === p.id, knows = drawer || r.guessed.has(p.id) || r.phase === 'reveal';
       nsp.to(p.sid).emit('state', {
         code: r.code, link: `https://t.me/${botName()}?start=ciz_${r.code}`, phase: r.phase,
-        you: p.id, host: online(r)[0]?.id, drawer: r.drawer, round: r.round, rounds: ROUNDS,
+        you: p.id, host: online(r)[0]?.id, drawer: r.drawer, round: r.round, mode: r.opt.mode, rounds: r.opt.rounds, target: r.opt.target, max: r.opt.max, info: info(r.opt),
         left: Math.max(0, Math.ceil((r.ends - Date.now()) / 1000)),
         word: !r.word ? '' : knows ? r.word : [...r.word].map((c, i) => r.hints.has(i) ? c : '_').join(' '),
         choices: drawer && r.phase === 'pick' ? r.choices : [],
-        players: r.players.map(q => ({ id: q.id, name: q.name, score: q.score, on: q.on, ok: r.guessed.has(q.id), founder: isOwner(q.id) }))
+        players: r.players.map(q => ({ id: q.id, name: q.name, score: q.score, on: q.on, ok: r.guessed.has(q.id), tag: tagOf(q.id) }))
       });
     }
   }
@@ -50,10 +55,12 @@ function attach(io, verify, onWin, botName, isOwner) {
     r.guessed.clear(); r.hints.clear(); r.word = ''; r.strokes = [];
     nsp.to(r.code).emit('redraw', []);
     if (online(r).length < 2) return finish(r);
+    if (r.opt.mode === 'score' && r.players.some(p => p.score >= r.opt.target)) return finish(r);
+    if (r.used.size > WORDS.length - 3) r.used.clear();
     let p;
     while (!(p = r.players.find(q => q.id === r.queue[0] && q.on))) {
       if (r.queue.length) { r.queue.shift(); continue; }
-      if (r.round >= ROUNDS) return finish(r);
+      if (r.opt.mode === 'round' && r.round >= r.opt.rounds) return finish(r);
       r.round++; r.queue = online(r).map(q => q.id);
     }
     r.queue.shift();
@@ -97,15 +104,26 @@ function attach(io, verify, onWin, botName, isOwner) {
     let r;
     const player = () => r?.players.find(p => p.id === me.id && p.sid === s.id);
 
+    s.on('create', raw => {
+      if (r) return;
+      const room = { code: crypto.randomBytes(4).toString('hex'), opt: settings(raw), players: [], phase: 'lobby', drawer: null,
+        round: 0, queue: [], word: '', choices: [], strokes: [], guessed: new Set(), hints: new Set(), used: new Set(), ends: 0 };
+      enter(room);
+    });
+    s.on('rooms', reply => typeof reply === 'function' && reply([...rooms.values()]
+      .filter(x => x.opt.access === 'public' && online(x).length && x.players.length < x.opt.max)
+      .slice(-30).map(x => ({ code: x.code, host: online(x)[0].name, count: online(x).length, max: x.opt.max,
+        playing: ['pick', 'draw', 'reveal'].includes(x.phase), info: info(x.opt) }))));
     s.on('enter', code => {
       if (r) return;
-      let room = code ? rooms.get(String(code)) : null;
-      if (code && !room) return s.emit('problem', 'Oda bulunamadı. Yeni oda kur.');
-      room ||= { code: crypto.randomBytes(4).toString('hex'), players: [], phase: 'lobby', drawer: null,
-        round: 0, queue: [], word: '', choices: [], strokes: [], guessed: new Set(), hints: new Set(), used: new Set(), ends: 0 };
+      const room = rooms.get(String(code));
+      if (!room) return s.emit('problem', 'Oda bulunamadı ya da kapanmış.');
+      enter(room);
+    });
+    function enter(room) {
       let p = room.players.find(q => q.id === me.id);
       if (!p) {
-        if (room.players.length >= MAX) return s.emit('problem', 'Oda dolu.');
+        if (room.players.length >= room.opt.max) return s.emit('problem', 'Oda dolu.');
         room.players.push(p = { id: me.id, name: me.name, score: 0 });
         if (room.round && room.phase !== 'over') room.queue.push(me.id);   // sonradan katılan da çizer
         say(room, `${p.name} odaya katıldı.`, 'info', room.code);
@@ -115,7 +133,7 @@ function attach(io, verify, onWin, botName, isOwner) {
       s.join(r.code);
       s.emit('redraw', r.strokes);
       send(r);
-    });
+    }
 
     s.on('start', () => {
       if (!player() || !['lobby', 'over'].includes(r.phase) || online(r)[0]?.id !== me.id || online(r).length < 2) return;
@@ -154,17 +172,19 @@ function attach(io, verify, onWin, botName, isOwner) {
         // kelimeyi bilenler sohbet edebilir ama kelimeyi yazamaz
         if (knows && guess.includes(r.word)) return say(r, 'Kelimeyi sohbette yazamazsın.', 'info', s.id);
         if (!knows && guess === r.word) {
+          const guessers = online(r).filter(q => q.id !== r.drawer).length;
+          const points = Math.max(1, guessers - r.guessed.size) + (r.ends - Date.now() > DRAW * 500 ? 1 : 0);
           r.guessed.add(p.id);
-          p.score += 50 + Math.ceil(Math.max(0, r.ends - Date.now()) / 1000);
+          p.score += points;
           const d = r.players.find(q => q.id === r.drawer);
-          if (d) d.score += 20;
-          say(r, `${p.name} doğru bildi!`, 'good');
+          if (d) d.score += 1;
+          say(r, `${p.name} doğru bildi! +${points}`, 'good');
           return allGuessed(r) ? reveal(r, 'Herkes bildi.') : send(r);
         }
         if (!knows && distance1(guess, r.word)) return say(r, `“${text}” çok yakın!`, 'close', s.id);
       }
       if (r.phase === 'draw' && lower(text).includes(r.word)) return say(r, 'Kelimeyi cümle içinde yazma.', 'info', s.id);
-      say(r, `${p.name}: ${text}`, 'msg', r.code, isOwner(p.id));
+      say(r, `${p.name}: ${text}`, 'msg', r.code, tagOf(p.id));
     });
 
     s.on('disconnect', () => {
