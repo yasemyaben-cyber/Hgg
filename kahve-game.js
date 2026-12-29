@@ -6,7 +6,7 @@ function deal(g, starter) {
   g.hands = g.alive.map(a => a ? deck.splice(0, 5) : []);
   g.table = 'KQA'[randomInt(3)]; g.turn = starter; g.last = null;
 }
-const after = (g, s, ok) => [1, 2, 3].map(k => (s + k) % 4).find(x => g.alive[x] && ok(x));
+const after = (g, s, ok) => g.alive.map((_, k) => (s + k + 1) % g.alive.length).filter(x => x !== s).find(x => g.alive[x] && ok(x));
 const winner = g => g.alive.filter(Boolean).length === 1 ? g.alive.indexOf(true) : null;
 const mustCall = g => g.last && (!g.hands[g.turn].length || !after(g, g.turn, x => g.hands[x].length));
 
@@ -42,9 +42,9 @@ function botPlay(g) {
 
 module.exports = {
   seats: 4, move, botPlay,
-  create() {
-    const g = { alive: [true, true, true, true], cups: [6, 6, 6, 6], seq: 0, reveal: null };
-    deal(g, randomInt(4));
+  create(n = 4) {
+    const g = { alive: Array(n).fill(true), cups: Array(n).fill(6), seq: 0, reveal: null };
+    deal(g, randomInt(n));
     return g;
   },
   view(g, resigned, seat = -1) {

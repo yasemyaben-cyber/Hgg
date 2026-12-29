@@ -1,6 +1,23 @@
 const NAMES = { K: 'Papaz', Q: 'Kız', A: 'As', J: 'Joker' };
 const MARK = { K: '♚', Q: '♛', A: '♠', J: '★' };
-let chosen = [], lastSeq = null, seenReveal = null, audio;
+let chosen = [], lastSeq = null, seenReveal = null, audio, introDue = true;
+// [ad, ten, saç, gömlek, başlık, bıyık, gözlük]
+const CAST = [
+  ['Kasketli Rıza', '#e8b58a', '#555', '#2e6b8a', 'kasket', 1, 0], ['Fesli Hamdi', '#d99d73', '#222', '#6b2e2e', 'fes', 1, 0],
+  ['Gözlüklü Nermin', '#f1c7a3', '#6b3f22', '#7b3fa0', 'uzun', 0, 1], ['Kızıl Defne', '#f4cfae', '#c0501f', '#1f7a5c', 'uzun', 0, 0],
+  ['Kel Şükrü', '#c98e66', '#888', '#b8860b', '', 1, 1], ['Delikanlı Efe', '#e0a97e', '#1b1b1b', '#333f66', 'sac', 0, 0]
+];
+function portrait(i) {
+  const [, skin, hair, shirt, hat, mustache, glasses] = CAST[i];
+  const top = { kasket: '<path d="M22 32q28-30 56 0l12 4H22z" fill="#4a4a52"/>', fes: '<path d="M32 30l5-24h26l5 24z" fill="#b3202a"/><path d="M50 6q18 2 18 20" stroke="#111" stroke-width="3" fill="none"/>',
+    uzun: `<path d="M18 82Q10 10 50 12t32 70l-12-4V40Q48 40 34 28l-4 50z" fill="${hair}"/>`, sac: `<path d="M24 40Q22 8 56 14q24 4 20 28-10-16-52-2z" fill="${hair}"/>` }[hat] || '';
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M10 100q4-30 40-30t40 30z" fill="${shirt}"/><ellipse cx="50" cy="46" rx="26" ry="30" fill="${skin}"/>
+    <circle cx="40" cy="43" r="3.5" fill="#222"/><circle cx="60" cy="43" r="3.5" fill="#222"/><path d="M34 35h12M54 35h12" stroke="${hair}" stroke-width="3"/>
+    <path d="M50 46l-3 11h6" fill="none" stroke="#0005" stroke-width="2"/><path d="M41 66q9 6 18 0" fill="none" stroke="#7a2e22" stroke-width="3"/>
+    ${mustache ? `<path d="M50 60q-10-4-19 6 10 3 19-2 9 5 19 2-9-10-19-6z" fill="${hair}"/>` : ''}
+    ${glasses ? '<g fill="none" stroke="#222" stroke-width="2.5"><circle cx="40" cy="43" r="8"/><circle cx="60" cy="43" r="8"/><path d="M48 43h4"/></g>' : ''}${top}</svg>`;
+}
+const SEATS = ['#ffd36b', '#4de1ff', '#ff7ab8', '#7dff8a'];
 addEventListener('pointerdown', () => {
   const A = window.AudioContext || window.webkitAudioContext;
   if (A) { audio ||= new A(); audio.resume(); }
@@ -21,87 +38,108 @@ const card = (parent, c) => {
   return d;
 };
 
+// oyun başında oyuncular tek tek gelir, sonra elin kartı açılır
+function announce(players, table, cast) {
+  document.querySelector('.intro')?.remove();
+  const box = make(document.body, 'intro');
+  let wait = 0;
+  if (cast) {
+    const row = make(box, 'cast');
+    players.forEach((p, i) => {
+      const d = make(row, 'who2'); d.innerHTML = portrait(p.char); d.style.color = SEATS[i];
+      make(d, '', p.name); make(d, '', CAST[p.char][0]);
+      d.animate([{ translate: '0 80px', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 400, delay: i * 500, fill: 'backwards' });
+      beep(330 + i * 110, i * .5);
+    });
+    wait = players.length * 500 + 300;
+  }
+  const title = make(box, 'big', 'Bu elin kartı'), c = card(box, table), name = make(box, 'big', NAMES[table] + '!');
+  for (const el of [title, c, name]) el.animate([{ transform: 'rotateY(180deg) scale(.2)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+    { duration: 700, delay: wait, fill: 'backwards' });
+  beep(660, wait / 1000, .3); beep(990, wait / 1000 + .2, .4);
+  setTimeout(() => box.remove(), wait + 1900);
+}
+
 function drawKahve() {
-  const seat = Math.max(state.players.findIndex(p => p.id === tg.initDataUnsafe.user.id), 0);
-  const full = state.players.length === 4, mine = full && !state.over && state.turn === seat;
+  const me = tg.initDataUnsafe.user.id;
+  const n = state.players.length, seat = Math.max(state.players.findIndex(p => p.id === me), 0);
+  const waiting = state.waiting, mine = !waiting && !state.over && state.turn === seat;
   document.body.classList.add('playing');
-  $('lobby').hidden = true; document.querySelector('.hero').hidden = true; $('table').hidden = false;
-  $('invite').hidden = full; $('bots').hidden = full; $('resign').hidden = true; $('rematch').hidden = !state.over;
-  if (lastSeq !== state.seq) chosen = [];
-  const news = lastSeq !== null && lastSeq !== state.seq;
-  lastSeq = state.seq;
-  const who = s => s === seat ? 'Sen' : state.players[s]?.name || 'Boş';
+  $('lobby').hidden = $('rooms').hidden = true; document.querySelector('.hero').hidden = true; $('table').hidden = false;
+  $('invite').hidden = $('bots').hidden = $('resign').hidden = $('rematch').hidden = true;
+  const who = s => s === seat ? 'Sen' : state.players[s].name;
 
   const root = $('kahve'); root.replaceChildren();
-  const bar = make(root, 'kbar');
   const btn = (parent, text, fn, on = true) => {
     const b = document.createElement('button'); b.textContent = text; b.disabled = !on; b.onclick = fn; parent.append(b); return b;
   };
-  btn(bar, '☰', () => document.querySelector('#table .back').click());
-  make(bar, 'kinfo', !full ? `Oyuncu bekleniyor (${state.players.length}/4)` : state.over ? `${who(state.result.winner)} kazandı!`
-    : !state.alive[seat] ? 'Elendin, izliyorsun' : mine ? (state.mustCall ? 'Yalancı demek zorundasın' : 'Sıra sende') : `${who(state.turn)} düşünüyor…`);
-  if (!full) { btn(bar, 'Davet', () => $('invite').click()); btn(bar, 'Bot ekle', () => $('bots').click()); }
+  const bar = make(root, 'kbar');
+  btn(bar, '☰', () => document.querySelector('#table .btn.back').click());
+  const info = make(bar, 'kinfo', waiting ? `Oda bekliyor: ${n}/4 (en az 3)` : '');
   if (state.over) btn(bar, 'Yeni oyun', () => $('rematch').click());
 
   const scene = make(root, 'scene');
   make(scene, 'disc');
-  const person = (s, pos) => {
-    const p = make(scene, `guy ${pos}` + (s === state.turn && full && !state.over ? ' now' : '') + (state.alive[s] ? '' : ' out'));
-    make(p, 'head', state.alive[s] ? ['🧔', '👨‍🦳', '👩', '🧑'][s] : '😵');
-    make(p, 'kname', who(s));
-    const cups = make(p, 'cups');
-    for (let i = 0; i < 6; i++) make(cups, 'cup' + (i < state.cups[s] ? '' : ' drunk'));
-    const hand = make(p, 'mini');
-    if (s !== seat) for (let i = 0; i < state.counts[s]; i++) make(hand, 'mc');
-  };
-  person((seat + 1) % 4, 'r'); person((seat + 2) % 4, 't'); person((seat + 3) % 4, 'l'); person(seat, 'me');
+  const places = waiting || n === 4 ? ['me', 'r', 't', 'l'] : ['me', 'r', 'l'];
+  places.forEach((pos, k) => {
+    const s = waiting ? (seat + k) % 4 : (seat + k) % n, p = state.players[s];
+    const el = make(scene, `guy ${pos}` + (mine || (!waiting && !state.over && s === state.turn) ? (s === state.turn ? ' now' : '') : ''));
+    if (!p) { make(el, 'head empty', '+'); make(el, 'kname', 'Boş koltuk'); return; }
+    el.style.setProperty('--c', SEATS[s]);
+    make(el, 'head').innerHTML = portrait(p.char);
+    make(el, 'kname', s === seat ? `SEN (${p.name})` : p.name);
+    make(el, 'role', CAST[p.char][0]);
+    if (waiting) return;
+    if (!state.alive[s]) { el.classList.add('out'); make(el, 'role', 'Elendi'); return; }
+    make(el, 'role', `${state.counts[s]} kart, ${state.cups[s]} fincan`);
+    if (state.last?.seat === s) make(el, 'bubble', `${state.last.n} tane ${NAMES[state.table]}!`);
+  });
+
+  if (waiting) {
+    make(scene, 'claim', 'Oyuncular bekleniyor');
+    const acts = make(root, 'kacts'), isHost = state.host === me;
+    btn(acts, 'Davet et', () => $('invite').click());
+    if (isHost) {
+      btn(acts, 'Bot ekle', () => $('bots').click(), n < 4);
+      btn(acts, 'Oyunu başlat', () => socket.emit('start'), n >= 3).className = 'go';
+    } else make(acts, 'role', 'Kurucunun başlatması bekleniyor');
+    introDue = true; lastSeq = seenReveal = null;
+    return;
+  }
+
+  info.textContent = state.over ? `${who(state.result.winner)} kazandı!` : !state.alive[seat] ? 'Elendin, izliyorsun'
+    : mine ? (state.mustCall ? 'Yalancı demek zorundasın' : 'SIRA SENDE') : `Sıra: ${who(state.turn)}`;
   make(scene, 'claim', `Masada: ${NAMES[state.table]}`);
+  if (lastSeq !== state.seq) chosen = [];
+  const news = lastSeq !== null && lastSeq !== state.seq;
+  lastSeq = state.seq;
   if (state.last) {
     const pile = make(scene, 'pile');
     for (let i = 0; i < state.last.n; i++) {
       const c = card(pile); c.style.rotate = (i - 1) * 14 + 'deg';
-      if (news) { c.animate([{ translate: '0 -120px', scale: 1.6, opacity: 0 }, { translate: '0 0', scale: 1, opacity: 1 }], { duration: 350, delay: i * 100, fill: 'backwards' }); beep(220, i * .1, .06); }
+      if (news) { c.animate([{ translate: '0 -90px', scale: 1.6, opacity: 0 }, { translate: '0 0', scale: 1, opacity: 1 }], { duration: 350, delay: i * 120, fill: 'backwards' }); beep(220, i * .12, .06); }
     }
-    make(pile, 'said', `${who(state.last.seat)}: ${state.last.n} ${NAMES[state.table]}`);
   }
-
   const hand = make(root, 'myhand');
   state.hand.forEach((c, i) => {
     const d = card(hand, c);
     if (chosen.includes(i)) d.classList.add('up');
-    d.onclick = () => {
-      chosen = chosen.includes(i) ? chosen.filter(x => x !== i) : [...chosen, i].slice(-3);
-      beep(600, 0, .05); drawKahve();
-    };
+    d.onclick = () => { chosen = chosen.includes(i) ? chosen.filter(x => x !== i) : [...chosen, i].slice(-3); beep(600, 0, .05); drawKahve(); };
   });
   const acts = make(root, 'kacts');
-  btn(acts, `Kart at (${chosen.length})`, () => socket.emit('move', { play: chosen }), mine && !state.mustCall && chosen.length > 0);
+  btn(acts, `Kart at (${chosen.length})`, () => socket.emit('move', { play: chosen }), mine && !state.mustCall && chosen.length > 0).className = 'go';
   btn(acts, 'Yalancı!', () => socket.emit('move', { call: true }), mine && !!state.last).className = 'liar';
 
   const r = state.reveal;
-  if (r && seenReveal !== null && r.id !== seenReveal) showReveal(r, who);
-  seenReveal = r ? r.id : 0;
+  if (introDue) { introDue = false; if (!r && !state.over) announce(state.players, state.table, true); }
+  else if (r && r.id !== seenReveal) {
+    showReveal(r, who);
+    if (!state.over) { const t = state.table; setTimeout(() => state?.type === 'kahve' && announce(state.players, t, false), 4500); }
+  }
+  seenReveal = r ? r.id : null;
 
   if (state.over && !ended) {
     ended = true;
     endTimer = setTimeout(() => showEnd(state.result.winner === seat ? 'win' : 'lose'), 4600);
-  } else if (!state.over && ended) { ended = false; closeEnd(); }
-}
-
-function showReveal(r, who) {
-  document.querySelector('.reveal')?.remove();
-  const box = make(document.body, 'reveal');
-  make(box, 'big', `${who(r.caller)}: Yalancı!`);
-  const row = make(box, 'row');
-  r.cards.forEach((c, i) => card(row, c).animate(
-    [{ transform: 'rotateY(180deg) scale(.6)' }, { transform: 'none' }], { duration: 600, delay: 400 + i * 200, fill: 'backwards' }));
-  make(box, 'verdict', r.liar ? `Blöfmüş! ${who(r.accused)} içiyor` : `Doğruymuş! ${who(r.caller)} içiyor`);
-  const cup = make(box, 'bigcup', '☕');
-  cup.animate([{ transform: 'none' }, { transform: 'translateY(-30px) rotate(-70deg) scale(1.3)' }, { transform: 'none' }], { duration: 900, delay: 1500 });
-  const end = make(box, 'verdict', r.out ? '🧂 TUZLU! Elendi' : 'Oh, tatlıymış');
-  end.animate([{ opacity: 0, scale: 2 }, { opacity: 1, scale: 1 }], { duration: 350, delay: 2400, fill: 'backwards' });
-  beep(520); beep(390, .15); beep(r.out ? 110 : 780, 2.4, .5);
-  setTimeout(() => tg.HapticFeedback?.notificationOccurred(r.out ? 'error' : 'success'), 2400);
-  box.onclick = () => box.remove();
-  setTimeout(() => box.remove(), 4400);
+  } else if (!state.over && ended) { ended = false; introDue = false; closeEnd(); announce(state.players, state.table, true); }
 }
