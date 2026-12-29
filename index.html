@@ -86,6 +86,7 @@ button,.sq{touch-action:manipulation;-webkit-tap-highlight-color:transparent;use
 body.playing #openProfile{display:none}
 .menu{grid-template-columns:1fr}
 h1{padding:0 56px}
+.dust{position:absolute;left:30%;bottom:6%;width:40%;height:18%;border-radius:50%;background:#fff3d0;opacity:0;pointer-events:none;z-index:1}
 </style>
 </head>
 <body>
@@ -194,7 +195,7 @@ function draw() {
   if (!demo && state.over && !ended) {
     ended = true;
     const kind = state.result.winner === null ? 'draw' : state.result.winner === seat ? 'win' : 'lose';
-    endTimer = setTimeout(() => showEnd(kind), 1100);
+    endTimer = setTimeout(() => showEnd(kind), 1700);
   } else if (!state.over && ended) { ended = false; closeEnd(); }
 }
 
@@ -202,11 +203,17 @@ function animate({ from, to, captured, at }) {
   const a = cells[from], b = cells[to], mover = b.querySelector('.pc');
   const dx = a.offsetLeft - b.offsetLeft, dy = a.offsetTop - b.offsetTop;
   a.style.zIndex = b.style.zIndex = 5;
-  mover.animate([
-    { transform: `translate(${dx}px,${dy}px)` },
-    { transform: `translate(${dx / 2}px,${dy / 2 - 24}px) scale(1.25)`, offset: .6 },
-    { transform: 'none' }
-  ], { duration: 320, easing: 'ease-in' });
+  // düz bir çizgide, mesafeye göre süren sürünme
+  const slide = Math.min(800, 350 + Math.hypot(dx, dy) / a.offsetWidth * 70);
+  mover.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }],
+    { duration: slide, easing: 'cubic-bezier(.45,0,.25,1)' });
+  for (let i = 1; i <= 6; i++) {   // arkasında kalan toz izi
+    const dust = document.createElement('i'); dust.className = 'dust'; b.append(dust);
+    const k = 1 - i / 7;
+    dust.animate([{ transform: `translate(${dx * k}px,${dy * k}px) scale(.4)`, opacity: .8 },
+      { transform: `translate(${dx * k}px,${dy * k}px) scale(1.6)`, opacity: 0 }],
+      { duration: 400, delay: slide * i / 8, fill: 'both' }).onfinish = () => dust.remove();
+  }
   if (!captured) return;
   const cell = cells[at];
   cell.style.zIndex = 4;
@@ -218,13 +225,13 @@ function animate({ from, to, captured, at }) {
     { transform: 'none', opacity: 1 },
     { transform: `translate(${side * w * .45}px,${-w * .35}px) rotate(${side * 420}deg) scale(1.5)`, opacity: 1, offset: .55 },
     { transform: `translate(${side * w}px,${w * .2}px) rotate(${side * 900}deg) scale(.6)`, opacity: 0 }
-  ], { duration: 800, delay: 280, easing: 'ease-out', fill: 'both' }).onfinish = () => victim.remove();
+  ], { duration: 800, delay: slide - 40, easing: 'ease-out', fill: 'both' }).onfinish = () => victim.remove();
   setTimeout(() => {
     const boom = document.createElement('div'); boom.className = 'boom'; cell.append(boom);
     boom.animate([{ transform: 'scale(.2)', opacity: 1 }, { transform: 'scale(1.7)', opacity: 0 }], 350).onfinish = () => boom.remove();
     $('table').animate([0, -8, 7, -4, 0].map(x => ({ transform: `translateX(${x}px)` })), 260);
     tg.HapticFeedback?.impactOccurred('heavy');
-  }, 280);
+  }, slide - 40);
 }
 
 let demo = false, ended = false, endTimer;
