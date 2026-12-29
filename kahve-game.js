@@ -17,7 +17,7 @@ function move(g, seat, m) {
     const liar = g.last.cards.some(c => c !== g.table && c !== 'J');
     const loser = liar ? g.last.seat : seat;
     const out = randomInt(g.cups[loser]) === 0;   // kalan fincanların biri tuzlu
-    if (out) g.alive[loser] = false; else g.cups[loser]--;
+    if (out) { g.alive[loser] = false; g.outOrder.push(loser); } else g.cups[loser]--;
     g.reveal = { id: ++g.seq, caller: seat, accused: g.last.seat, cards: g.last.cards, table: g.table, liar, loser, out };
     // el ve masa kartı korunur; yalnızca oynayacak kart kalmayınca yeniden dağıtılır
     if (out) g.hands[loser] = [];
@@ -48,7 +48,7 @@ function botPlay(g) {
 module.exports = {
   seats: 4, move, botPlay,
   create(n = 4) {
-    const g = { alive: Array(n).fill(true), cups: Array(n).fill(3), seq: 0, reveal: null };
+    const g = { alive: Array(n).fill(true), cups: Array(n).fill(3), seq: 0, reveal: null, outOrder: [] };
     deal(g, randomInt(n));
     return g;
   },
@@ -58,7 +58,8 @@ module.exports = {
       table: g.table, round: g.round, turn: g.turn, hand: g.hands[seat] || [], counts: g.hands.map(h => h.length),
       cups: g.cups, alive: g.alive, seq: g.seq, reveal: g.reveal, mustCall: !!mustCall(g),
       last: g.last && { seat: g.last.seat, n: g.last.cards.length },
-      over: w !== null, result: w === null ? null : { winner: w }
+      // puan tablosu: en son kalan 1., elenme sırasının tersi devamı
+      over: w !== null, result: w === null ? null : { winner: w, order: [w, ...g.outOrder.slice().reverse()] }
     };
   }
 };

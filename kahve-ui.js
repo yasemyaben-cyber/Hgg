@@ -127,6 +127,22 @@ function announce(players, table, cast) {
   setTimeout(() => box.remove(), wait + 1900);
 }
 
+// oyun sonu puan tablosu: "1. Ali", "2. Veli" ... (kazanan 1.)
+function showScore(order, names, seat) {
+  document.querySelector('#end .score')?.remove();
+  if (!order) return;
+  const ol = document.createElement('ol');
+  ol.className = 'score';
+  ol.style.cssText = 'list-style:none;margin:14px 0 0;padding:0;text-align:left;font-weight:800';
+  order.forEach((s, i) => {
+    const li = document.createElement('li');
+    li.textContent = `${i + 1}. ${s === seat ? 'Sen' : names[s]}`;
+    li.style.cssText = 'padding:8px 14px;margin:6px 0;border-radius:12px;background:#0006' + (s === seat ? ';outline:2px solid #ffd36b' : '');
+    ol.append(li);
+  });
+  $('endWhy').after(ol);
+}
+
 function drawKahve() {
   const me = tg.initDataUnsafe.user.id;
   const n = state.players.length, seat = Math.max(state.players.findIndex(p => p.id === me), 0);
@@ -221,6 +237,7 @@ function drawKahve() {
 
   if (state.over && !ended) {
     ended = true;
-    endTimer = setTimeout(() => showEnd(state.result.winner === seat ? 'win' : 'lose'), 6200);
+    const kind = state.result.winner === seat ? 'win' : 'lose', order = state.result.order, names = state.players.map(p => p.name);
+    endTimer = setTimeout(() => { showEnd(kind); showScore(order, names, seat); }, 6200);
   } else if (!state.over && ended) { ended = false; introDue = false; closeEnd(); announce(state.players, state.table, true); }
 }
