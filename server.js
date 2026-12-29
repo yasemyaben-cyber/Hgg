@@ -3,6 +3,7 @@ const http = require('http');
 const crypto = require('crypto');
 const { Server } = require('socket.io');
 const chess = require('./chess-game');
+const tavla = require('./tavla-game');
 
 const TOKEN = process.env.BOT_TOKEN;
 const URL_ = process.env.PUBLIC_URL ||
@@ -16,7 +17,7 @@ const app = express();
 app.get('/', (req, res) => res.sendFile(__dirname + '/index.html'));
 const server = http.createServer(app);
 const io = new Server(server);
-const games = { satranc: chess };   // yeni oyunlar buraya eklenir
+const games = { satranc: chess, tavla };   // yeni oyunlar buraya eklenir
 const rooms = new Map();
 let botName = '';
 
@@ -69,6 +70,7 @@ function broadcast(room) {
     code: room.code,
     link: `https://t.me/${botName}?start=${room.code}`,
     players: room.players,
+    type: room.type,
     ...view
   });
 }
