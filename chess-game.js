@@ -13,9 +13,13 @@ module.exports = {
   },
   view(game, resigned) {
     let result = null;
-    if (resigned !== undefined) result = { winner: 1 - resigned };
-    else if (game.isCheckmate()) result = { winner: game.turn() === 'w' ? 1 : 0 };
-    else if (game.isDraw()) result = { winner: null };
+    if (resigned !== undefined) result = { winner: 1 - resigned, why: 'Pes edildi' };
+    else if (game.isCheckmate()) result = { winner: game.turn() === 'w' ? 1 : 0, why: 'Şah mat' };
+    else if (game.isDraw()) result = { winner: null, why:
+      game.isStalemate() ? 'Pat: sıradaki oyuncunun hamlesi yok ama şah altında değil'
+      : game.isInsufficientMaterial() ? 'Mat edecek kadar taş kalmadı'
+      : game.isThreefoldRepetition() ? 'Aynı konum üç kez tekrarlandı'
+      : '50 hamle boyunca taş yenmedi, piyon oynanmadı' };
     return {
       ply: game.history().length,
       last: game.history({ verbose: true }).slice(-1).map(m => ({

@@ -14,12 +14,15 @@ if (!TOKEN || !URL_) {
 }
 
 const app = express();
+app.get('/ludo', (req, res) => res.sendFile(__dirname + '/ludo.html'));
+app.get('/config', (req, res) => res.json({ bot: botName, app: '' }));
 app.get('/okey-ui.js', (req, res) => res.sendFile(__dirname + '/okey-ui.js'));
 app.get('/', (req, res) => res.sendFile(__dirname + '/index.html'));
 const server = http.createServer(app);
 const io = new Server(server);
 const games = { satranc: chess, okey101: okey };   // yeni oyunlar buraya eklenir
 const rooms = new Map();
+const ludo = require('./ludo-server');
 let botName = '';
 
 // Profil istatistikleri: Railway Volume bağlıysa orada kalıcı olur
@@ -51,6 +54,9 @@ function verify(initData) {
   if (Date.now() / 1000 - Number(p.get('auth_date')) > 86400) return null;
   return JSON.parse(p.get('user') || 'null');
 }
+
+ludo.attach(server, verify, (r, winner) =>
+  record({ players: r.players.map(p => ({ id: p.uid })) }, { winner }));
 
 io.use((socket, next) => {
   const user = verify(socket.handshake.auth.initData || '');
@@ -190,7 +196,9 @@ async function bot() {
         const m = u.message;
         if (!m?.text?.startsWith('/start') || m.chat.type !== 'private') continue;
         const code = m.text.split(' ')[1];
-        const url = code ? `${URL_}/?room=${encodeURIComponent(code)}` : URL_;
+        const url = !code ? URL_
+          : code.startsWith('ludo_') ? `${URL_}/ludo?room=${encodeURIComponent(code.slice(5))}`
+          : `${URL_}/?room=${encodeURIComponent(code)}`;
         await tg('sendMessage', {
           chat_id: m.chat.id,
           text: code ? 'Bir masaya davet edildin.' : 'Oyun salonuna hoş geldin.',

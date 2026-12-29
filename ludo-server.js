@@ -1,0 +1,133 @@
+// server.py'deki Ludo kurallarının Node karşılığı
+const { randomInt } = require('crypto');
+const { WebSocketServer } = require('ws');
+const START = [0, 13, 26, 39], SAFE = new Set([0, 8, 13, 21, 26, 34, 39, 47]), FINISH = 57;
+const rooms = new Map();
+
+const canMove = (pos, d) => pos === 0 ? d === 6 : pos + d <= FINISH;
+const movable = r => [0, 1, 2, 3].filter(i => canMove(r.tok[r.turn][i], r.dice));
+const next = r => { r.turn = (r.turn + 1) % r.players.length; };
+
+function start(r) {
+  if (r.phase !== 'lobby' || r.players.length < 2) return;
+  r.players.forEach((p, i) => p.color = r.players.length === 2 ? i * 2 : i);
+  r.tok = r.players.map(() => [0, 0, 0, 0]);
+  Object.assign(r, { turn: 0, phase: 'roll', msg: '', winner: null });
+}
+function roll(r) {
+  if (r.phase !== 'roll') return;
+  r.dice = randomInt(1, 7); r.seq++;
+  if (movable(r).length) { r.phase = 'move'; r.msg = ''; }
+  else { r.msg = `${r.players[r.turn].name}: ${r.dice} geldi, hamle yok`; next(r); }
+}
+function move(r, i, onWin) {
+  const k = r.turn, d = r.dice;
+  if (r.phase !== 'move' || ![0, 1, 2, 3].includes(i) || !canMove(r.tok[k][i], d)) return;
+  const me = r.players[k], pos = r.tok[k][i] === 0 ? 1 : r.tok[k][i] + d;
+  r.tok[k][i] = pos;
+  let extra = d === 6 || pos === FINISH;
+  r.msg = '';
+  if (pos <= 51) {
+    const idx = (START[me.color] + pos - 1) % 52;
+    if (!SAFE.has(idx)) r.players.forEach((o, j) => {
+      if (j === k) return;
+      r.tok[j].forEach((tp, t) => {
+        if (tp >= 1 && tp <= 51 && (START[o.color] + tp - 1) % 52 === idx) {
+          r.tok[j][t] = 0; extra = true; r.msg = `${me.name}, ${o.name} oyuncusunun taşını yedi!`;
+        }
+      });
+    });
+  }
+  if (r.tok[k].every(x => x === FINISH)) {
+    Object.assign(r, { phase: 'over', winner: k, msg: `${me.name} kazandı!` });
+    return onWin(r, k);
+  }
+  r.phase = 'roll';
+  if (!extra) next(r);
+}
+
+function attach(server, verify, onWin) {
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 2048 });
+
+  function send(r) {
+    r.touched = Date.now();
+    for (const [uid, socks] of r.socks) {
+      const you = r.players.findIndex(p => p.uid === uid);
+      const msg = JSON.stringify({
+        type: 'state', code: r.code, phase: r.phase, tok: r.tok, turn: r.turn, dice: r.dice, seq: r.seq,
+        msg: r.msg, winner: r.winner, you,
+        players: r.players.map(p => ({ name: p.name, color: p.color, on: r.socks.has(p.uid) })),
+        movable: r.phase === 'move' && you === r.turn ? movable(r) : []
+      });
+      socks.forEach(ws => ws.send(msg));
+    }
+    watch(r);
+  }
+  // sırası gelen oyuncu bağlı değilse 30 sn sonra onun yerine oynanır
+  function watch(r) {
+    const away = ['roll', 'move'].includes(r.phase) && !r.socks.has(r.players[r.turn].uid) && r.socks.size;
+    if (!away) { clearTimeout(r.auto); r.auto = null; return; }
+    r.auto ||= setTimeout(() => {
+      r.auto = null;
+      if (r.phase === 'roll') roll(r); else move(r, movable(r)[0], onWin);
+      send(r);
+    }, r.phase === 'roll' ? 30000 : 3000);
+  }
+
+  server.on('upgrade', (req, socket, head) => {
+    const url = new URL(req.url, 'http://x');
+    const match = url.pathname.match(/^\/ws\/([A-Za-z0-9]{1,8})$/);
+    if (!match) return;   // socket.io kendi yolunu yönetir
+    wss.handleUpgrade(req, socket, head, ws => {
+      const fail = text => { ws.send(JSON.stringify({ type: 'error', text })); ws.close(); };
+      ws.on('error', () => {});
+      const user = verify(url.searchParams.get('init') || '');
+      if (!user) return fail('Telegram doğrulaması başarısız. Oyunu botun düğmesinden aç.');
+      const code = match[1].toUpperCase(), uid = String(user.id);
+      let r = rooms.get(code);
+      if (!r) {
+        if (!url.searchParams.has('create')) return fail('Oda bulunamadı.');
+        r = { code, players: [], socks: new Map(), phase: 'lobby', tok: [], turn: 0, dice: 0, seq: 0, msg: '', winner: null };
+        rooms.set(code, r);
+      }
+      if (!r.players.some(p => p.uid === uid)) {
+        if (r.phase !== 'lobby' || r.players.length >= 4) return fail('Oda dolu ya da oyun başlamış.');
+        r.players.push({ uid, name: String(user.first_name || 'Oyuncu').slice(0, 20), color: r.players.length });
+      }
+      if (!r.socks.has(uid)) r.socks.set(uid, new Set());
+      r.socks.get(uid).add(ws);
+      send(r);
+
+      ws.on('message', raw => {
+        let m;
+        try { m = JSON.parse(raw); } catch { return; }
+        const seat = r.players.findIndex(p => p.uid === uid);
+        if (!m || m.a === 'ping' || seat < 0) return;
+        if (m.a === 'start' && seat === 0) start(r);
+        else if (m.a === 'roll' && seat === r.turn) roll(r);
+        else if (m.a === 'move' && seat === r.turn) move(r, m.i, onWin);
+        else if (m.a === 'again' && r.phase === 'over') {
+          r.phase = 'lobby'; r.winner = null; r.msg = '';
+          r.players = r.players.filter(p => r.socks.has(p.uid));
+        }
+        send(r);
+      });
+      ws.on('close', () => {
+        const set = r.socks.get(uid);
+        set?.delete(ws);
+        if (set && !set.size) r.socks.delete(uid);
+        send(r);
+        // davet paylaşırken kısa kopmalarda lobiden atma: 60 sn bekle
+        setTimeout(() => {
+          if (r.phase === 'lobby' && !r.socks.has(uid)) { r.players = r.players.filter(p => p.uid !== uid); send(r); }
+        }, 60000);
+      });
+    });
+  });
+
+  setInterval(() => {
+    for (const [code, r] of rooms)
+      if (!r.socks.size && Date.now() - r.touched > 600e3) rooms.delete(code);
+  }, 60e3);
+}
+module.exports = { attach, start, roll, move, movable };
