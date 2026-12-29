@@ -205,12 +205,12 @@ function draw() {
 function animate({ from, to, captured, at }) {
   const a = cells[from], b = cells[to], mover = b.querySelector('.pc');
   const dx = a.offsetLeft - b.offsetLeft, dy = a.offsetTop - b.offsetTop;
-  a.style.zIndex = b.style.zIndex = 5;
+  a.style.zIndex = ''; b.style.zIndex = 5;   // yalnızca hedef kare üstte
   // düz bir çizgide, mesafeye göre süren sürünme
   const slide = Math.min(800, 350 + Math.hypot(dx, dy) / a.offsetWidth * 70);
   mover.animate([{ transform: `translate3d(${dx}px,${dy}px,0)` }, { transform: 'translate3d(0,0,0)' }],
     { duration: slide, easing: 'ease-in-out', fill: 'backwards' })
-    .onfinish = () => { a.style.zIndex = b.style.zIndex = ''; };
+    .onfinish = () => { b.style.zIndex = ''; };
   for (let i = 1; i <= 6; i++) {   // arkasında kalan toz izi
     const dust = document.createElement('i'); dust.className = 'dust'; b.append(dust);
     const k = 1 - i / 7;
