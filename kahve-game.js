@@ -23,10 +23,12 @@ function move(g, seat, m) {
     g.reveal = { id: ++g.seq, caller: seat, accused: g.last.seat, cards: g.last.cards, table: g.table, liar, loser, out };
     // el ve masa kartı korunur; yalnızca oynayacak kart kalmayınca yeniden dağıtılır
     if (out) g.hands[loser] = [];
-    g.last = null; g.turn = loser;
+    // sıra her zaman yalan tartışmasının diğer tarafına geçer (içen değil): çağıran ile son oynayan
+    const other = loser === seat ? g.last.seat : seat;
+    g.last = null; g.turn = other;
     if (g.alive.filter((a, i) => a && g.hands[i].length).length < 2)
-      deal(g, out ? after(g, loser, () => true) : loser);
-    else if (!g.alive[loser] || !g.hands[loser].length) g.turn = after(g, loser, x => g.hands[x].length);
+      deal(g, other);
+    else if (!g.hands[other].length) g.turn = after(g, other, x => g.hands[x].length);
     return true;
   }
   const pick = m.play;

@@ -818,9 +818,9 @@ function showLobby(st){
   $('over').hidden=true;
   if(!$('game').hidden)goHome();
   show('lobby');$('lobCode').textContent=st.code;
-  const n=st.players.length,cols=n==2?[0,2]:[0,1,2,3];
+  const n=st.players.length;
   $('lobList').innerHTML=st.players.map((p,i)=>{
-    const c=cols[i];
+    const c=n==2?i*2:i;
     return `<div class="row"><i style="background:radial-gradient(circle at 35% 30%,${shade(COLS[c],.6)},${COLS[c]} 60%,${shade(COLS[c],-.4)})"></i><span><b>${esc(p.name)}</b>${i==ME?' (sen)':''}${i==0?' 👑':''}<small>${NAMES[c]}${p.on?'':' · bağlantı yok'}</small></span></div>`;
   }).join('');
   const host=ME==0,sb=$('startBtn');
@@ -831,7 +831,7 @@ function showLobby(st){
 function startOnlineGame(st){
   ONLINE=true;MODE='normal';K=1.3;document.documentElement.style.setProperty('--k',K);
   N=st.players.length;TKN=4;ME=st.you==null?0:st.you;
-  G=geoClassic(N);buildRules();
+  G=N<=4?geoClassic(N):N==5?geoStar5(TKN):geoRing(N,TKN);buildRules();
   pl=[...Array(N)].map((_,p)=>p);human=pl.map(p=>p==ME);
   tok=st.tok.map(r=>r.slice());disp=st.tok.map(r=>r.slice());skip=pl.map(()=>false);
   turn=st.turn;dice=st.dice||1;phase=st.phase;

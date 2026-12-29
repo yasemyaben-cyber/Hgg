@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Çiz Bil</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;gap:8px;max-width:560px;margin:auto;padding:8px;background:#2a1464;color:#fff;font:600 15px Nunito,system-ui,sans-serif}
+header{display:flex;gap:8px;align-items:center}
+button,input{font:inherit;border:0;border-radius:10px;padding:9px 12px}
+button{background:#f6f1df;color:#2b1b0e;box-shadow:0 3px 0 #0007}button.go,button.on{background:#ffd36b}
+#word{flex:1;text-align:center;font:800 19px ui-monospace,monospace;white-space:pre-wrap}
+#players{display:flex;gap:6px;overflow-x:auto;flex:none}
+#players div{background:#0005;border-radius:10px;padding:4px 10px;white-space:nowrap;font-size:13px}
+#players .drawer{outline:2px solid #ffd36b}#players .ok{background:#1f7a3f}
+#wrap{position:relative;flex:none}
+canvas{display:block;width:100%;max-height:48dvh;aspect-ratio:4/3;background:#fff;border-radius:12px;touch-action:none;margin:auto}
+#cover{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;background:#140a33e8;border-radius:12px;text-align:center;padding:12px}
+#tools{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#tools .c{width:30px;height:30px;padding:0;border-radius:50%;border:2px solid #fff}#tools .c.on{border:4px solid #ffd36b}
+#log{flex:1;min-height:60px;overflow-y:auto;background:#0006;border-radius:10px;padding:8px}
+.good{color:#7dff8a}.close{color:#ffd36b}.info{opacity:.7}
+form{display:flex;gap:6px}input{flex:1;min-width:0}
+</style>
+</head>
+<body>
+<header><button id="back" aria-label="Oyun salonu">‹</button><div id="word">Bağlanıyor…</div><b id="time"></b></header>
+<div id="players"></div>
+<div id="wrap"><canvas id="c" width="800" height="600"></canvas><div id="cover"></div></div>
+<div id="tools" hidden></div>
+<div id="log" aria-live="polite"></div>
+<form id="form"><input id="text" maxlength="60" placeholder="Tahminini yaz" autocomplete="off"><button class="go">Gönder</button></form>
+<script>
+const tg = Telegram.WebApp; tg.ready(); tg.expand();
+const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d');
+const socket = io('/ciz', { auth: { initData: tg.initData } });
+let st, code = new URLSearchParams(location.search).get('room'), ends = 0;
+let color = '#000000', size = 6, move = 0, last = null;
+
+socket.on('connect', () => socket.emit('enter', code));
+socket.on('connect_error', () => $('word').textContent = 'Botun düğmesinden aç');
+socket.on('disconnect', () => $('word').textContent = 'Bağlantı koptu…');
+socket.on('problem', t => { code = null; button($('cover'), 'Yeni oda kur', () => { $('cover').replaceChildren(); socket.emit('enter'); }); $('word').textContent = t; });
+
+function line([x1, y1, x2, y2, c, w]) {
+  g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(x1 * 800, y1 * 600); g.lineTo(x2 * 800, y2 * 600); g.stroke();
+}
+socket.on('line', line);
+socket.on('redraw', all => { g.clearRect(0, 0, 800, 600); all.forEach(line); });
+socket.on('chat', m => {
+  const d = document.createElement('div'); d.className = m.kind; d.textContent = m.text;
+  $('log').append(d);
+  while ($('log').children.length > 80) $('log').firstChild.remove();
+  $('log').scrollTop = 1e9;
+});
+
+function button(box, label, fn, cls = 'go') {
+  const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; b.onclick = fn;
+  box.append(b); return b;
+}
+const drawing = () => st?.phase === 'draw' && st.drawer === st.you;
+const point = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+function stroke(a, b) { const l = [...a, ...b, color, size, move]; line(l); socket.emit('line', l); }
+cv.onpointerdown = e => { if (!drawing()) return; cv.setPointerCapture(e.pointerId); move = Date.now(); last = point(e); stroke(last, last); };
+cv.onpointermove = e => {
+  if (!last || !drawing()) return;
+  const p = point(e);
+  if (Math.hypot(p[0] - last[0], p[1] - last[1]) < .006) return;
+  stroke(last, p); last = p;
+};
+cv.onpointerup = cv.onpointercancel = () => last = null;
+
+const pick = (b, cls) => { $('tools').querySelectorAll(cls).forEach(x => x.classList.remove('on')); b.classList.add('on'); };
+['#000000', '#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa', '#6d4c41', '#ffffff'].forEach((c, i) => {
+  const b = button($('tools'), '', () => { color = c; pick(b, '.c'); }, i ? 'c' : 'c on');
+  b.style.background = c; b.ariaLabel = c === '#ffffff' ? 'Silgi' : 'Renk ' + c;
+});
+[['İnce', 6], ['Orta', 16], ['Kalın', 36]].forEach(([n, w], i) => {
+  const b = button($('tools'), n, () => { size = w; pick(b, '.w'); }, i ? 'w' : 'w on');
+});
+button($('tools'), 'Geri al', () => socket.emit('undo'), '');
+button($('tools'), 'Temizle', () => socket.emit('clear'), '');
+
+socket.on('state', s => {
+  st = s; code = s.code; ends = Date.now() + s.left * 1000;
+  if (!drawing()) last = null;
+  const drawer = s.players.find(p => p.id === s.drawer)?.name;
+  $('word').textContent = s.phase === 'draw' || s.phase === 'reveal' ? s.word
+    : s.phase === 'pick' ? 'Kelime seçiliyor' : 'Çiz Bil';
+  $('players').replaceChildren(...[...s.players].sort((a, b) => b.score - a.score).map(p => {
+    const d = document.createElement('div');
+    d.textContent = `${p.name} ${p.score}${p.id === s.drawer ? ' ✏️' : ''}${p.on ? '' : ' 📴'}`;
+    d.className = (p.id === s.drawer ? 'drawer ' : '') + (p.ok ? 'ok' : '');
+    return d;
+  }));
+  $('tools').hidden = !drawing();
+  $('form').hidden = drawing();
+  const box = $('cover'); box.replaceChildren(); box.hidden = s.phase === 'draw' || s.phase === 'reveal';
+  const text = t => { const p = document.createElement('p'); p.textContent = t; box.append(p); };
+  if (s.phase === 'pick') {
+    if (s.drawer === s.you) { text('Ne çizeceksin?'); s.choices.forEach((w, i) => button(box, w, () => socket.emit('pick', i))); }
+    else text(`${drawer} kelime seçiyor…`);
+  } else if (s.phase === 'lobby' || s.phase === 'over') {
+    const best = Math.max(...s.players.map(p => p.score));
+    text(s.phase === 'over' ? `🏆 ${s.players.filter(p => p.score === best).map(p => p.name).join(', ')} kazandı!` : `${s.players.length}/10 oyuncu`);
+    button(box, 'Arkadaşını davet et', () => tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(s.link) + '&text=' + encodeURIComponent('Gel çizelim!')), '');
+    const n = s.players.filter(p => p.on).length;
+    if (s.host !== s.you) text('Kurucunun başlatması bekleniyor.');
+    else if (n < 2) text('Başlamak için en az 2 oyuncu gerekli.');
+    else button(box, s.phase === 'over' ? 'Yeni oyun' : 'Oyunu başlat', () => socket.emit('start'));
+  }
+});
+setInterval(() => $('time').textContent = ['pick', 'draw'].includes(st?.phase) ? Math.max(0, Math.ceil((ends - Date.now()) / 1000)) + ' sn' : '', 250);
+$('form').onsubmit = e => { e.preventDefault(); socket.emit('chat', $('text').value); $('text').value = ''; };
+$('back').onclick = () => location.href = '/' + location.hash;
+</script>
+</body>
+</html>
