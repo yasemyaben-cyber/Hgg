@@ -87,6 +87,7 @@ body.playing #openProfile{display:none}
 .menu{grid-template-columns:1fr}
 h1{padding:0 56px}
 .dust{position:absolute;left:30%;bottom:6%;width:40%;height:18%;border-radius:50%;background:#fff3d0;opacity:0;pointer-events:none;z-index:1}
+.pc{will-change:transform}.pc svg{display:block;width:100%;height:100%;overflow:visible}
 </style>
 </head>
 <body>
@@ -153,8 +154,8 @@ const shapes = {
   q: '<path d="M9 15l7 10 6.5-14 6.500 14 7-10-5 20 1 14H14l1-14z"/><circle cx="9" cy="14" r="3"/><circle cx="22.500" cy="10" r="3"/><circle cx="36" cy="14" r="3"/>',
   k: '<path d="M20 3h5v5h5v5h-5v6h-5v-6h-5V8h5z"/><path d="M12 22c6-6 15-6 21 0l-5 14 4 13H13l4-13z"/>'
 };
-const piece = code => `<svg class="pc" viewBox="0 0 45 60"><ellipse cx="24" cy="56" rx="17" ry="4" fill="#0006"/>
-  <g fill="url(#g${code[0]})" stroke="${code[0] === 'w' ? '#5a4526' : '#b9b9cc'}" stroke-width="1" stroke-linejoin="round">${shapes[code[1]]}<path d="M8 56v-4l5-4h19l5 4v4z"/></g></svg>`;
+const piece = code => `<div class="pc"><svg viewBox="0 0 45 60"><ellipse cx="24" cy="56" rx="17" ry="4" fill="#0006"/>
+  <g fill="url(#g${code[0]})" stroke="${code[0] === 'w' ? '#5a4526' : '#b9b9cc'}" stroke-width="1" stroke-linejoin="round">${shapes[code[1]]}<path d="M8 56v-4l5-4h19l5 4v4z"/></g></svg></div>`;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cells = {};
 let seenPly = null;
@@ -174,23 +175,25 @@ function draw() {
     : state.over ? (state.result.winner === null ? 'Berabere.' : state.result.winner === seat ? 'Kazandın!' : 'Kaybettin.')
     : (mine ? `Sıra sende (rakip: ${rival})` : `${rival} düşünüyor…`) + (state.check ? ' Şah!' : '');
 
-  const board = $('board'); board.replaceChildren();
+  const board = $('board');
+  const fresh = board.children.length !== 64 || board.dataset.seat !== String(seat);
+  if (fresh) { board.replaceChildren(); board.dataset.seat = seat; }
   for (let i = 0; i < 64; i++) {
     const n = seat === 1 ? 63 - i : i, r = n >> 3, f = n % 8;
     const name = 'abcdefgh'[f] + (8 - r), p = state.board[r][f];
-    const el = cells[name] = document.createElement('div');
+    const el = fresh ? (cells[name] = document.createElement('div')) : cells[name];
     const target = state.moves.some(([a, b]) => a === selected && b === name);
     el.className = 'sq' + ((r + f) % 2 ? ' dark' : '') + (name === selected ? ' sel' : '') + (target ? ' target' : '');
-    if (p) el.innerHTML = piece(p);
+    if ((el.dataset.p || '') !== (p || '')) { el.innerHTML = p ? piece(p) : ''; el.dataset.p = p || ''; }
     el.onclick = () => {
       if (!mine) return;
       if (target) { socket.emit('move', { from: selected, to: name }); selected = null; }
       else selected = state.moves.some(([a]) => a === name) ? name : null;
       draw();
     };
-    board.append(el);
+    if (fresh) board.append(el);
   }
-  if (seenPly !== null && state.ply === seenPly + 1 && state.last && !calm) animate(state.last);
+  if (seenPly !== null && state.ply === seenPly + 1 && state.last) animate(state.last);
   seenPly = state.ply;
   if (!demo && state.over && !ended) {
     ended = true;
@@ -205,8 +208,9 @@ function animate({ from, to, captured, at }) {
   a.style.zIndex = b.style.zIndex = 5;
   // düz bir çizgide, mesafeye göre süren sürünme
   const slide = Math.min(800, 350 + Math.hypot(dx, dy) / a.offsetWidth * 70);
-  mover.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }],
-    { duration: slide, easing: 'cubic-bezier(.45,0,.25,1)' });
+  mover.animate([{ transform: `translate3d(${dx}px,${dy}px,0)` }, { transform: 'translate3d(0,0,0)' }],
+    { duration: slide, easing: 'ease-in-out', fill: 'backwards' })
+    .onfinish = () => { a.style.zIndex = b.style.zIndex = ''; };
   for (let i = 1; i <= 6; i++) {   // arkasında kalan toz izi
     const dust = document.createElement('i'); dust.className = 'dust'; b.append(dust);
     const k = 1 - i / 7;
@@ -305,7 +309,7 @@ $('openTest').onclick = () => { demo = true; seenPly = null; $('testBar').hidden
 document.querySelectorAll('[data-fx]').forEach(b => b.onclick = () => {
   if (b.dataset.fx !== 'capture') return showEnd(b.dataset.fx);
   clearTimeout(demoTimer); seenPly = null; demoBoard(0);
-  demoTimer = setTimeout(() => demo && demoBoard(1), 350);
+  demoTimer = setTimeout(() => demo && demoBoard(1), 700);
 });
 </script>
 </body>
