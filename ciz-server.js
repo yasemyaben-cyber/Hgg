@@ -1,11 +1,55 @@
 // Çiz ve tahmin et (Gartic.io tarzı): socket.io /ciz alanı
 const crypto = require('crypto');
-const WORDS = `elma armut muz çilek karpuz kedi köpek aslan fil zürafa balık kuş yılan tavşan kaplumbağa kelebek arı örümcek penguen timsah
+// her satır ayrı bir kelime türü
+const GROUPS = `elma armut muz çilek karpuz kedi köpek aslan fil zürafa balık kuş yılan tavşan kaplumbağa kelebek arı örümcek penguen timsah
 ev okul hastane cami köprü kale çadır apartman masa sandalye yatak dolap ayna lamba saat telefon bilgisayar televizyon buzdolabı
 araba otobüs tren uçak gemi bisiklet helikopter roket traktör güneş ay yıldız bulut yağmur kar şimşek gökkuşağı ağaç çiçek dağ deniz ada volkan
 göz kulak burun el ayak diş saç kalp şemsiye gözlük şapka ayakkabı çanta anahtar kilit makas kalem kitap balon uçurtma top
-gitar davul piyano keman pasta dondurma pizza hamburger simit çay kahve ekmek peynir yumurta doktor polis itfaiyeci aşçı korsan robot hayalet`.split(/\s+/);
+gitar davul piyano keman pasta dondurma pizza hamburger simit çay kahve ekmek peynir yumurta doktor polis itfaiyeci aşçı korsan robot hayalet
+ananas kivi şeftali kayısı kiraz vişne incir nar üzüm limon portakal mandalina greyfurt avokado hindistancevizi dut ayva domates salatalık patlıcan biber kabak havuç patates soğan sarımsak marul lahana ıspanak brokoli karnabahar mantar mısır bezelye fasulye turp pırasa maydanoz fındık fıstık ceviz badem kestane leblebi zeytin peynir yumurta ekmek simit poğaça börek baklava künefe lokum helva dondurma pasta kurabiye çikolata şeker lolipop sakız bal reçel tereyağı yoğurt ayran çay kahve süt limonata gazoz pizza hamburger sandviç tost döner kebap lahmacun pide köfte sosis sucuk makarna pilav çorba salata dolma sarma mantı gözleme menemen kumpir midye sushi krep waffle pankek patlamışmısır cips bisküvi
+kaplan leopar çita ayı panda koala kanguru maymun goril gergedan suaygırı deve at eşek inek boğa koyun keçi kuzu domuz tilki kurt çakal geyik sincap fare köstebek kirpi yarasa rakun kunduz samur fok mors balina köpekbalığı yunus ahtapot denizanası denizyıldızı denizatı istakoz yengeç karides salyangoz sümüklüböcek solucan karınca uğurböceği çekirge sivrisinek karasinek tırtıl akrep kurbağa bukalemun kertenkele iguana dinozor ejderha kartal şahin baykuş papağan güvercin karga martı leylek flamingo pelikan devekuşu tavuskuşu horoz tavuk civciv ördek kaz hindi serçe ağaçkakan kuğu tekboynuz
+masa sandalye koltuk kanepe yatak yastık yorgan battaniye dolap çekmece raf ayna halı perde lamba avize mum saat takvim çerçeve vazo saksı kapı pencere anahtar kilit zil merdiven asansör balkon baca şömine soba kalorifer klima vantilatör buzdolabı fırın ocak tencere tava çaydanlık cezve bardak fincan tabak kase çatal kaşık bıçak kepçe süzgeç rende tirbuşon tepsi sürahi termos biberon emzik çamaşırmakinesi bulaşıkmakinesi ütü süpürge paspas kova sünger sabun şampuan havlu tarak dişfırçası dişmacunu jilet küvet duş musluk tuvalet çöpkutusu
+telefon bilgisayar tablet klavye kulaklık hoparlör mikrofon televizyon kumanda radyo kamera fotoğrafmakinesi yazıcı pil şarjaleti priz fiş ampul fener dürbün teleskop mikroskop büyüteç pusula termometre terazi hesapmakinesi robot drone uydu roket
+kalem silgi defter kitap cetvel pergel makas yapıştırıcı zımba ataç raptiye kalemtıraş boya fırça palet tahta tebeşir sıra çanta beslenmeçantası harita küre diploma karne zarf pul mektup gazete dergi
+şapka bere kasket kask gözlük gömlek tişört kazak hırka ceket mont palto yelek pantolon şort etek elbise gelinlik pijama çorap ayakkabı çizme terlik sandalet eldiven atkı kravat papyon kemer cüzdan yüzük kolye küpe bileklik taç maske önlük mayo şemsiye baston
+araba otobüs kamyon kamyonet traktör motosiklet bisiklet kaykay paten scooter tren tramvay metro uçak helikopter balon paraşüt gemi yelkenli kayık denizaltı ambulans itfaiye taksi dolmuş vinç dozer kepçe tank kızak teleferik fayton direksiyon tekerlek benzinlik trafiklambası
+ev apartman gökdelen villa çadır iglo kale saray kule cami kilise okul hastane eczane market fırın restoran kafe otel sinema tiyatro müze kütüphane stadyum havaalanı istasyon liman köprü tünel baraj fabrika çiftlik ahır kümes karakol postane banka lunapark hayvanatbahçesi akvaryum park havuz çeşme heykel piramit deniz göl nehir şelale dağ tepe yanardağ mağara orman çöl ada vaha uçurum vadi plaj buzdağı
+güneş ay yıldız bulut yağmur kar dolu şimşek gökkuşağı rüzgar kasırga hortum sis deprem sel çığ gezegen dünya mars satürn kuyrukluyıldız ateş duman su buz toprak taş kaya kum ağaç çam palmiye kaktüs çiçek gül papatya lale ayçiçeği yaprak kök dal tohum çimen yonca
+doktor hemşire öğretmen polis asker itfaiyeci aşçı garson berber kuaför terzi fırıncı kasap manav çiftçi balıkçı avcı pilot kaptan şoför postacı mühendis mimar ressam müzisyen şarkıcı dansçı oyuncu palyaço sihirbaz astronot dalgıç dağcı futbolcu hakem korsan kral kraliçe prens prenses şövalye ninja kovboy cadı büyücü hayalet vampir mumya zombi uzaylı denizkızı dev cüce melek kardanadam korkuluk
+futbol basketbol voleybol tenis masatenisi golf boks güreş karate okçuluk yüzme kayak sörf koşu halter jimnastik binicilik bilardo bowling satranç tavla dart top kale raket file madalya kupa düdük
+gitar keman piyano davul darbuka zurna kaval flüt saksafon trompet akordeon arp bağlama ud tef zil
+kalp beyin göz kulak burun ağız dudak dil diş saç sakal bıyık kaş kirpik el parmak tırnak kol dirsek bacak diz ayak kemik iskelet kas
+balta testere çekiç çivi vida tornavida pense matkap kürek kazma tırmık orak olta ağ ip zincir kanca mıknatıs huni yay ok kılıç kalkan hançer
+hediye balon uçurtma salıncak kaydırak tahterevalli atlıkarınca dönmedolap oyuncakayı bebek yapboz zar iskambil topaç misket
+uyumak koşmak yüzmek uçmak ağlamak gülmek dans şarkı alkış hapşırmak esnemek öpücük düğün doğumgünü piknik kamp
+armut erik böğürtlen ahududu yabanmersini hurma pancar kereviz enginar bamya roka nane dereotu zencefil tarçın sumak tuz karabiber pulbiber zeytinyağı sirke ketçap mayonez hardal pekmez tahin kaymak sucukluyumurta mercimek nohut bulgur un maya hamur kek turta tiramisu sütlaç aşure revani tulumba lokma pamukşeker elmaşekeri
+zebra bizon manda ren sırtlan porsuk gelincik lama şempanze orangutan lemur tembelhayvan karıncayiyen armadillo ornitorenk vatoz kılıçbalığı hamsi palamut levrek sazan kalamar mürekkepbalığı yusufçuk güve bit pire kene bıldırcın keklik kırlangıç bülbül kanarya muhabbetkuşu akbaba atmaca turna
+merdane oklava havan mikser blender tostmakinesi kettle semaver damacana matara kavanoz şişe kutu koli sepet bavul valiz poşet fıçı varil leğen maşrapa mandal askı ütümasası dikişmakinesi iğne iplik yumak düğme fermuar yüksük kibrit çakmak meşale kandil gazlambası kumbara anahtarlık kartvizit bilet fatura bozukpara altın elmas inci hazine sandık
+tulum yağmurluk bikini tayt kaban pelerin peçe fular tülbent fes sarık kavuk çarık takunya topuklu bağcık toka peruk ruj oje parfüm tarakçık
+karavan jip limuzin formula buharlıgemi feribot süratteknesi kano sal hovercraft zeplin planör çekici betonmikseri çöpkamyonu golfarabası atarabası kağnı fayton bebekarabası tekerleklisandalye
+rezidans kulübe gecekondu konak köşk otogar metroistasyonu iskele denizfeneri yeldeğirmeni rüzgargülü kuyu çit duvar kaldırım yayageçidi kavşak otoyol tabela bayrak direk bank çardak sera ambar depo garaj bodrum çatıkatı teras veranda mutfak banyo salon
+kutupışığı yakamoz buzul göktaşı karadelik samanyolu dolunay hilal gündoğumu günbatımı çiğ sis kırağı fırtına dalga girdap bataklık kanyon yarımada körfez koy kıyı bozkır tarla bahçe bağ
+berber madenci marangoz demirci kaynakçı boyacı tamirci elektrikçi tesisatçı kütüphaneci fotoğrafçı gazeteci spiker yargıç avukat dedektif hırsız bekçi cankurtaran antrenör veteriner eczacı dişçi bahçıvan çoban arıcı heykeltıraş cambaz jonglör mumyacı samuray viking gladyatör 
+stetoskop şırınga yarabandı alçı koltukdeğneği ilaç hap maske aşı röntgen 
+patenpisti kaykaypisti trambolin halat ringi kumsaati satrançtahtası joker domino okey tombala kukla kuklacı sirk konfeti maytap havaifişek yılbaşıağacı noelbaba kardanadam balkabağı
+horlamak gıdıklamak fısıldamak bağırmak sarılmak tırmanmak kaymak zıplamak emeklemek yuvarlanmak sürünmek kazımak süpürmek ütülemek pişirmek dilimlemek sulamak boyamak dikmek örmek balıktutmak`.split('\n').map(l => l.split(/\s+/).filter(Boolean)).filter(g => g.length);
+const WORDS = [...new Set(GROUPS.flat())];
 const PICK = 15, DRAW = 80, SHOW = 5;
+// sıfatlı kelimeler (örn. "uçan kedi"): toplam 4000'i geçer
+const SIFATLI = `kırmızı mavi yeşil sarı mor turuncu pembe siyah beyaz kahverengi gri lacivert dev minik kırık uçan yanan donmuş gülen ağlayan uyuyan çizgili benekli şişman uzun yuvarlak kare eski kirli ıslak renkli parlak sihirli kızgın şaşkın korkmuş dans_eden koşan altın delik`.split(' ').flatMap(a => `kedi köpek aslan fil zürafa balık kuş yılan tavşan kaplumbağa kelebek penguen timsah ayı maymun inek at koyun fare kurbağa ahtapot köpekbalığı tavuk ördek baykuş dinozor ejderha elma armut muz karpuz çilek limon havuç domates pasta dondurma pizza ekmek yumurta masa sandalye koltuk yatak lamba saat kapı pencere anahtar bardak tabak kaşık telefon kitap kalem çanta şapka gözlük ayakkabı çorap şemsiye araba otobüs kamyon bisiklet uçak gemi balon roket ev kule çadır ağaç çiçek bulut yıldız güneş dağ robot bebek`.split(' ').map(n => a.replace('_', ' ') + ' ' + n));
+// ortak karışık deste: bütün kelimeler bitmeden hiçbiri tekrar gelmez (tüm odalar, tüm oyunlar)
+let deck = [], deck2 = [];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// sırayla farklı türlerden dağıtılır; bütün kelimeler bitmeden tekrar yok
+let types = [];
+function deal() {
+  if (!deck.length) { const seen = new Set(); deck = GROUPS.map(g => shuffle(g.filter(w => !seen.has(w) && seen.add(w)))).filter(g => g.length); types = []; }
+  if (!types.length) types = shuffle([...deck]);
+  const g = types.pop(), w = g.pop();
+  if (!g.length) deck.splice(deck.indexOf(g), 1);
+  return w;
+}
+const dealPhrase = () => { if (!deck2.length) deck2 = shuffle([...SIFATLI]); return deck2.pop(); };
 // link yasağı: adres, t.me, "site . com", "site nokta com"
 const LINK = /(https?|tg):\/\/|www\.|(t|telegram)\s*\.\s*me\b|[\p{L}\d-]{2,}(\s*(\[\.\]|\(\.\))\s*|\.|\s+\.\s*|\s+nokta\s+)(com|net|org|info|io|gg|xyz|me|co|tr|ru|app|dev|site|online|shop|link|ly|tv|cc|biz|club|top|live)(?![\p{L}\d])/iu;
 const hasLink = t => LINK.test(t.normalize('NFKC').replace(/[\u200B-\u200F\u2060\uFEFF]/g, ''));
@@ -50,7 +94,7 @@ function attach(io, verify, onWin, botName, tagOf) {
         code: r.code, link: `https://t.me/${botName()}?start=ciz_${r.code}`, phase: r.phase,
         you: p.id, host: online(r)[0]?.id, drawer: r.drawer, turn: r.turns, mode: r.opt.mode, rounds: r.opt.rounds, target: r.opt.target, max: r.opt.max, info: info(r.opt),
         left: Math.max(0, Math.ceil((r.ends - Date.now()) / 1000)),
-        word: !r.word ? '' : knows ? r.word : [...r.word].map((c, i) => r.hints.has(i) ? c : '_').join(' '),
+        word: !r.word ? '' : knows ? r.word : [...r.word].map((c, i) => c === ' ' ? '\u2003' : r.hints.has(i) ? c : '_').join(' '),
         choices: drawer && r.phase === 'pick' ? r.choices : [],
         players: r.players.map(q => ({ id: q.id, name: q.name, score: q.score, on: q.on, ok: r.guessed.has(q.id), tag: tagOf(q.id) }))
       });
@@ -65,7 +109,6 @@ function attach(io, verify, onWin, botName, tagOf) {
     if (online(r).length < 2) return finish(r);
     if (r.opt.mode === 'score' && r.players.some(p => p.score >= r.opt.target)) return finish(r);
     if (r.opt.mode === 'round' && r.turns >= r.opt.rounds) return finish(r);
-    if (r.used.size > WORDS.length - 3) r.used.clear();
     let p;
     while (!(p = r.players.find(q => q.id === r.queue[0] && q.on))) {
       if (r.queue.length) { r.queue.shift(); continue; }
@@ -74,10 +117,7 @@ function attach(io, verify, onWin, botName, tagOf) {
     r.queue.shift();
     r.drawer = p.id; r.phase = 'pick'; r.turns++;
     r.choices = [];
-    while (r.choices.length < 3) {
-      const w = WORDS[crypto.randomInt(WORDS.length)];
-      if (!r.used.has(w) && !r.choices.includes(w)) r.choices.push(w);
-    }
+    while (r.choices.length < 3) { const w = r.choices.length === 2 && crypto.randomInt(4) === 0 ? dealPhrase() : deal(); if (!r.choices.includes(w)) r.choices.push(w); }
     after(r, PICK, () => draw(r, r.choices[0]));
     send(r);
   }
@@ -148,7 +188,7 @@ function attach(io, verify, onWin, botName, tagOf) {
       if (!player() || !['lobby', 'over'].includes(r.phase) || online(r)[0]?.id !== me.id || online(r).length < 2) return;
       r.players = online(r);
       r.players.forEach(p => p.score = 0);
-      r.used.clear(); r.round = 1; r.turns = 0; r.queue = r.players.map(p => p.id);
+      r.used.clear(); r.round = 1; r.turns = 0; r.queue = shuffle(r.players.map(p => p.id));
       turn(r);
     });
     s.on('pick', i => { if (player() && r.phase === 'pick' && r.drawer === me.id && r.choices[i]) draw(r, r.choices[i]); });

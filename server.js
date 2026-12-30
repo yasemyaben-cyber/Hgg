@@ -80,6 +80,7 @@ function broadcast(room) {
   room.touched = Date.now();
   const game = games[room.type];
   const view = game.view(room.state, room.resigned);
+  if (room.timeout && view.result) view.result.why = 'Rakip 1 dakika içinde dönmedi';
   if (view.over && !room.recorded) {
     room.recorded = true;
     record(room.type, room, view.result);
@@ -92,7 +93,9 @@ function broadcast(room) {
       link: `https://t.me/${botName}?start=${room.code}`,
       players: room.players,
       type: room.type,
-      ...game.view(room.state, room.resigned, seat)
+      ...game.view(room.state, room.resigned, seat),
+      ...(room.timeout && { result: view.result }),
+      away: [...(room.gone?.keys() || [])].filter(id => id !== sock.user.id).length > 0
     });
   }
 }
@@ -100,6 +103,27 @@ function broadcast(room) {
 io.on('connection', socket => {
   const me = socket.user;
   const current = () => rooms.get(socket.roomCode);
+
+  const present = (room, id) => [...(io.sockets.adapter.rooms.get(room.code) || [])].some(s => io.sockets.sockets.get(s).user.id === id);
+  // oyun sürerken çıkanın 60 sn süresi var
+  function gone(room) {
+    if (!room || room.type !== 'satranc' || room.players.length < 2 || present(room, me.id)) return;
+    const seat = room.players.findIndex(p => p.id === me.id);
+    room.gone ||= new Map();
+    if (seat < 0 || room.gone.has(me.id) || games.satranc.view(room.state, room.resigned).over) return;
+    room.gone.set(me.id, setTimeout(() => {
+      room.gone.delete(me.id);
+      if (games.satranc.view(room.state, room.resigned).over) return;
+      room.resigned = room.players.findIndex(p => p.id === me.id);
+      room.timeout = true;
+      broadcast(room);
+    }, 60000));
+    broadcast(room);
+  }
+  socket.on('disconnect', () => gone(current()));
+  socket.on('tables', reply => typeof reply === 'function' && reply([...rooms.values()]
+    .filter(r => r.type === 'satranc' && r.players.length === 1 && r.players[0].id !== me.id && present(r, r.players[0].id))
+    .slice(0, 20).map(r => ({ code: r.code, name: r.players[0].name }))));
 
   function enter(room) {
     if (!room.players.some(p => p.id === me.id)) {
@@ -110,6 +134,7 @@ io.on('connection', socket => {
     if (socket.roomCode) socket.leave(socket.roomCode);
     socket.roomCode = room.code;
     socket.join(room.code);
+    clearTimeout(room.gone?.get(me.id)); room.gone?.delete(me.id);
     broadcast(room);
     if (!(Date.now() - room.greeted < 60000) && require('./tags').isOwner(me.id)) { room.greeted = Date.now(); io.to(room.code).emit('vip'); }
   }
@@ -137,7 +162,7 @@ io.on('connection', socket => {
   });
 
   socket.on('profile', reply => typeof reply === 'function' && reply(statsOf(me.id)));
-  socket.on('leave', () => { socket.leave(socket.roomCode); socket.roomCode = null; });
+  socket.on('leave', () => { const room = current(); socket.leave(socket.roomCode); socket.roomCode = null; gone(room); });
 
   socket.on('resign', () => {
     const room = current();
@@ -152,6 +177,7 @@ io.on('connection', socket => {
     if (!room || !games[room.type].view(room.state, room.resigned).over) return;
     room.state = games[room.type].create(room.players.length);
     delete room.resigned;
+    delete room.timeout;
     delete room.recorded;
     room.players.reverse();   // renkler değişir
     broadcast(room);
