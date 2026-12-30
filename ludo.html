@@ -926,12 +926,18 @@ async function animMove(k,i,from,to,hits){
 })();
 </script>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@900&display=swap');
-#vip{position:fixed;white-space:normal;left:10px;right:10px;top:30%;z-index:99;pointer-events:none;text-align:center;filter:drop-shadow(0 0 8px #00f0ff) drop-shadow(0 0 16px #ff2bd6);animation:vipson 5.5s forwards}
-#vip div{padding:18px 10px;border:3px solid #000;border-radius:18px;background:linear-gradient(90deg,#00f0ff,#fff 50%,#ff5ce1);color:#000;font:900 24px/1.35 Montserrat,sans-serif;text-transform:uppercase;text-shadow:0 0 6px #fff,0 0 12px #fff;animation:vipac 1.2s ease-out both}
-#vip small{display:block;margin-top:8px;font-size:16px}
-@keyframes vipac{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
-@keyframes vipson{85%{opacity:1}100%{opacity:0}}
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@1,900&display=swap');
+#vip{position:fixed;white-space:normal;left:0;right:0;top:28%;z-index:99;overflow:hidden;pointer-events:none;text-align:center;padding:14px 0;animation:vipson 6s forwards}
+#vip b{display:block;padding:10px 12px;color:#ff1438;font:italic 900 28px/1.25 Montserrat,sans-serif;text-transform:uppercase;text-shadow:0 0 2px #fff,0 0 8px #ff0026,0 0 18px #ff0026,0 0 36px #ff0026,0 3px 0 #4a0008}
+#vip .sol{animation:soldan .9s cubic-bezier(.2,1.3,.4,1) both,titre 1.6s .9s infinite}
+#vip .sag{font-size:22px;animation:sagdan .9s .35s cubic-bezier(.2,1.3,.4,1) both,titre 1.6s 1.25s infinite}
+#vip i{display:block;width:70%;height:4px;margin:5px 0;border-radius:4px;background:linear-gradient(90deg,transparent,#ff1438,#fff,#ff1438,transparent);box-shadow:0 0 10px #ff0026,0 0 20px #ff0026;animation:cubuk 1.1s linear infinite}
+#vip i.ters{animation-direction:reverse}
+@keyframes soldan{from{transform:translateX(-110%)}}
+@keyframes sagdan{from{transform:translateX(110%)}}
+@keyframes cubuk{from{transform:translateX(-110%)}to{transform:translateX(160%)}}
+@keyframes titre{8%,14%{opacity:.55}11%,17%{opacity:1}}
+@keyframes vipson{88%{opacity:1}100%{opacity:0}}
 </style>
 <script>
 function vip() {
@@ -939,9 +945,9 @@ function vip() {
   const d = document.createElement('div');
   d.id = 'vip';
   d.className = 'fx';   // tema kuralı konumunu bozmasın
-  d.innerHTML = '<div>👑 Kurucu bu odaya girdi 👑<small>Hoş geldiniz efendim, iyi oyunlar</small></div>';
+  d.innerHTML = '<i></i><b class="sol">👑 Kurucu Bu Odaya Girdi 👑</b><i class="ters"></i><b class="sag">Hoş geldiniz efendim, iyi oyunlar</b><i></i>';
   document.body.append(d);
-  setTimeout(() => d.remove(), 5500);
+  setTimeout(() => d.remove(), 6000);
 }
 </script>
 </body>
