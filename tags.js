@@ -5,7 +5,10 @@ const COLORS = { mavi: 'mavi', pembe: 'pembe', mor: 'mor', kirmizi: 'kirmizi', '
 let tags = {};
 try { tags = JSON.parse(fs.readFileSync(FILE)); }
 catch (e) { if (e.code !== 'ENOENT') { console.error('tags.json okunamadı:', e.message); process.exit(1); } }
-const save = () => fs.writeFile(FILE, JSON.stringify(tags), e => e && console.error(e.message));
+// önce geçici dosyaya yazılır: yarıda kesilirse eski liste bozulmaz
+const save = () => { fs.writeFileSync(FILE + '.tmp', JSON.stringify(tags)); fs.renameSync(FILE + '.tmp', FILE); };
+const warn = () => process.env.RAILWAY_ENVIRONMENT_NAME && !process.env.RAILWAY_VOLUME_MOUNT_PATH
+  ? '\n⚠️ Volume bağlı değil: yeniden deploy edilince etiketler silinir.' : '';
 const isOwner = id => !!process.env.OWNER_ID && String(id) === process.env.OWNER_ID.trim();
 const tagOf = id => tags[id] || (isOwner(id) ? { t: 'KURUCU', c: 'mavi' } : null);
 const HELP = 'Etiket ver: /tag ID renk İsim\nÖrnek: /tag 123456789 pembe VIP\nRenkler: mavi, pembe, mor, kırmızı\nSil: /tagsil ID\nListe: /taglar\nKişi kendi ID’sini bota /id yazarak öğrenir.';
@@ -22,6 +25,6 @@ function command(from, text) {
   const c = COLORS[(color || '').toLocaleLowerCase('tr')], t = name.join(' ').replace(/[[\]]/g, '').slice(0, 16);
   if (!c || !t) return HELP;
   tags[id] = { t, c }; save();
-  return `${id} artık [${t}] (${c}).`;
+  return `${id} artık [${t}] (${c}).` + warn();
 }
 module.exports = { tagOf, command };

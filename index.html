@@ -16,6 +16,9 @@ h1,h2,.big{font-family:'Baloo 2',Nunito,sans-serif;margin:0;line-height:1.15}
 .me{display:flex;gap:14px;align-items:center}
 #avatar{width:68px;height:68px;flex:none;border-radius:22px;border:3px solid #fff;background:#2b1a66 center/cover;display:grid;place-items:center;font:800 30px 'Baloo 2',sans-serif}
 #pname{font-size:24px;overflow-wrap:anywhere}
+#tabs{display:flex;gap:6px;margin-top:14px}
+#tabs button{flex:1;border:0;border-radius:12px;padding:8px 2px;font:inherit;font-weight:800;color:#fff;background:#0004;cursor:pointer}
+#tabs button[aria-pressed=true]{background:#ffe14d;color:#2b1a66}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 12px;text-align:center}
 .stats div{background:#fff;color:#2b1a66;border-radius:16px;padding:6px}
 .stats b{display:block;font:800 28px/1.2 'Baloo 2',sans-serif}
@@ -58,6 +61,7 @@ h1,h2,.big{font-family:'Baloo 2',Nunito,sans-serif;margin:0;line-height:1.15}
 <div id="lobby">
 <section id="profile">
 <div class="me"><div id="avatar"></div><div><h1 id="pname">Oyuncu</h1><div id="rank">Çaylak</div></div></div>
+<div id="tabs"><button data-stat="all" aria-pressed="true">Tümü</button><button data-stat="satranc" aria-pressed="false">Satranç</button><button data-stat="ludo" aria-pressed="false">Ludo</button><button data-stat="ciz" aria-pressed="false">Çiz</button></div>
 <div class="stats"><div><b id="swin">0</b>Galibiyet</div><div><b id="slose">0</b>Mağlubiyet</div><div><b id="sdraw">0</b>Beraberlik</div></div>
 <div class="bar"><i id="fill"></i></div><div id="rate">Henüz oyun oynamadın.</div>
 </section>
@@ -220,13 +224,23 @@ fetch('/config?init=' + encodeURIComponent(tg.initData)).then(r => r.json()).the
   const x = document.createElement('span'); x.className = 'kurucu k-' + c.tag.c; x.textContent = `[${c.tag.t}]`;
   $('pname').append(' ', x);
 }).catch(() => {});
-const loadStats = () => socket.emit('profile', s => {
+let allStats, statTab = 'all';
+const loadStats = () => socket.emit('profile', s => { allStats = s; drawStats(); });
+document.querySelectorAll('[data-stat]').forEach(b => b.onclick = () => {
+  statTab = b.dataset.stat;
+  document.querySelectorAll('[data-stat]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  drawStats();
+});
+function drawStats() {
+  if (!allStats) return;
+  const s = statTab === 'all' ? allStats : allStats.games?.[statTab] || { win: 0, lose: 0, draw: 0 };
   $('swin').textContent = s.win; $('slose').textContent = s.lose; $('sdraw').textContent = s.draw;
   const total = s.win + s.lose + s.draw, pct = total ? Math.round(s.win / total * 100) : 0;
   $('fill').style.width = pct + '%';
   $('rate').textContent = total ? `${total} oyun, kazanma oranı %${pct}` : 'Henüz oyun oynamadın.';
-  $('rank').textContent = s.win >= 50 ? '👑 Efsane' : s.win >= 20 ? '🔥 Usta' : s.win >= 5 ? '⭐ Oyuncu' : '🌱 Çaylak';
-});
+  const w = allStats.win;   // rütbe toplam galibiyete göre
+  $('rank').textContent = w >= 50 ? '👑 Efsane' : w >= 20 ? '🔥 Usta' : w >= 5 ? '⭐ Oyuncu' : '🌱 Çaylak';
+}
 const show = game => { $('lobby').hidden = game; $('table').hidden = !game; };
 socket.on('connect', () => { loadStats(); if (code) socket.emit('join', code); });
 socket.on('connect_error', () => $('rate').textContent = 'Bağlanılamadı. Uygulamayı botun düğmesinden aç.');

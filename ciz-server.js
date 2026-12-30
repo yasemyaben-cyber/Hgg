@@ -12,15 +12,15 @@ const hasLink = t => LINK.test(t.normalize('NFKC').replace(/[\u200B-\u200F\u2060
 // izin verilen oda ayarları (ilk değer varsayılan değil, d alanı varsayılan)
 const LIST = { mode: ['round', 'score'], max: [4, 6, 10], access: ['invite', 'public'] };
 // elle yazılan sayılar sınırlar içine çekilir: [en az, en çok, varsayılan]
-const NUMBER = { rounds: [1, 200, 10], target: [10, 1000, 50] };
+const NUMBER = { rounds: [1, 200, 10], target: [10, 1000, 100] };
 const settings = raw => Object.fromEntries([
   ...Object.entries(LIST).map(([k, list]) => [k, list.includes(raw?.[k]) ? raw[k] : k === 'max' ? 10 : list[0]]),
   ...Object.entries(NUMBER).map(([k, [min, max, d]]) => [k, Number(raw?.[k]) ? Math.min(max, Math.max(min, Math.round(Number(raw[k])))) : d])
 ]);
-// bilme sırasına göre puan: 1. 5, 2. 4, 3. 3.5 ...
-const POINTS = [5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 1];
-// çizen: herkes bilirse toplam 5, bir kısmı bilirse o oranda (yarımlı)
-const drawerShare = (n, all) => Math.round(10 * Math.min(n, all) / all) / 2;
+// bilme sırasına göre puan: 1. 5, 2. 4, 3. 3 ...
+const POINTS = [5, 4, 3, 3, 2, 2, 2, 1, 1];
+// çizen bilenlerden az alır: herkes bilirse 3, bir kısmı bilirse o oranda (yarımlı)
+const drawerShare = (n, all) => Math.round(6 * Math.min(n, all) / all) / 2;
 const info = o => `${o.mode === 'round' ? 'toplam ' + o.rounds + ' el' : o.target + ' puana kadar'}, en fazla ${o.max} kişi, ${o.access === 'public' ? 'herkese açık' : 'sadece davet'}`;
 const lower = t => t.toLocaleLowerCase('tr').trim();
 const distance1 = (a, b) => {   // tek harf farkı mı
@@ -189,11 +189,17 @@ function attach(io, verify, onWin, botName, tagOf) {
           const d = r.players.find(q => q.id === r.drawer);
           if (d) d.score += drawerShare(before + 1, Math.max(1, guessers)) - drawerShare(before, Math.max(1, guessers));
           say(r, `${p.name} doğru bildi! +${points}`, 'good');
+          say(r, '🔒 Tur bitene kadar yazdıklarını yalnızca bilenler ve çizen görür.', 'secret', s.id);
           return allGuessed(r) ? reveal(r, 'Herkes bildi.') : send(r);
         }
         if (!knows && distance1(guess, r.word)) return say(r, `“${text}” çok yakın!`, 'close', s.id);
       }
       if (r.phase === 'draw' && lower(text).includes(r.word)) return say(r, 'Kelimeyi cümle içinde yazma.', 'info', s.id);
+      // kelimeyi bilenin mesajı tur bitene kadar bilmeyenlere gitmez
+      if (r.phase === 'draw' && r.guessed.has(p.id)) {
+        const insiders = online(r).filter(q => q.id === r.drawer || r.guessed.has(q.id)).map(q => q.sid);
+        return say(r, `🔒 ${p.name}: ${text}`, 'secret', insiders, tagOf(p.id));
+      }
       say(r, `${p.name}: ${text}`, 'msg', r.code, tagOf(p.id));
     });
 

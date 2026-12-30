@@ -34,7 +34,7 @@ canvas{display:block;width:100%;aspect-ratio:4/3;max-height:42vh;object-fit:cont
 .p.drawer{background:#fff0b8}.p.ok{background:#c9f4d9}
 .box{display:flex;flex-direction:column;overflow:hidden}.box h2{margin:0;padding:2px 8px;font:800 13px 'Baloo 2',sans-serif;color:#fff;background:#4a86ea}
 .log{flex:1;overflow-y:auto;padding:4px 8px;overflow-wrap:anywhere}
-.good{color:#138a48;font-weight:800}.close{color:#c97a00;font-weight:800}.info{color:#7a89b0}
+.good{color:#138a48;font-weight:800}.close{color:#c97a00;font-weight:800}.info{color:#7a89b0}.secret{color:#138a48}
 form{display:flex;border-top:2px solid #e8eefc}input{flex:1;min-width:0;padding:7px 8px;font-size:16px;outline:0}form button{box-shadow:none;background:none;color:#2767d8}
 body.typing #wrap canvas{max-height:28vh}body.typing #tools{display:none}
 @property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
@@ -142,7 +142,7 @@ function line([x1, y1, x2, y2, c, w]) {
   g.beginPath(); g.moveTo(x1 * 800, y1 * 600); g.lineTo(x2 * 800, y2 * 600); g.stroke();
 }
 
-const opt = { mode: 'round', rounds: 10, target: 50, max: 10, access: 'invite' };
+const opt = { mode: 'round', rounds: 10, target: 100, max: 10, access: 'invite' };
 let screen = 'home';
 const view = (...kids) => { $('menu').hidden = false; $('view').replaceChildren(logo(), ...kids); $('view').className = screen !== seen ? 'pop' : ''; seen = screen; };
 let seen;
@@ -281,8 +281,13 @@ $('form').onsubmit = e => {
   const input = $('form').querySelector('input');
   if (input.value.trim()) socket.emit('chat', input.value);
   input.value = '';
+  input.focus({ preventScroll: true });
 };
 // klavye açılınca tuval küçülür
+// gönder düğmesine dokunmak odağı alıp Android'de klavyeyi kapatmasın
+const send = $('form').querySelector('button');
+['pointerdown', 'mousedown'].forEach(n => send.addEventListener(n, e => e.preventDefault()));
+$('form').querySelector('input').enterKeyHint = 'send';
 document.querySelectorAll('input').forEach(i => { i.onfocus = () => document.body.classList.add('typing'); i.onblur = () => document.body.classList.remove('typing'); });
 $('back').onclick = () => location.href = '/ciz' + location.hash;
 </script>

@@ -35,14 +35,20 @@ const FILE = `${process.env.RAILWAY_VOLUME_MOUNT_PATH || __dirname}/stats.json`;
 let stats = {};
 try { stats = JSON.parse(fs.readFileSync(FILE)); }
 catch (e) { if (e.code !== 'ENOENT') { console.error('stats.json okunamadı:', e.message); process.exit(1); } }
-const statsOf = id => stats[id] || { win: 0, lose: 0, draw: 0 };
+const empty = () => ({ win: 0, lose: 0, draw: 0 });
+// üstteki sayılar toplam, games içindekiler oyun bazında
+const statsOf = id => stats[id] || { ...empty(), games: {} };
 
-function record(room, result) {
+function record(game, room, result) {
   room.players.forEach((p, seat) => {
     const s = stats[p.id] = statsOf(p.id);
-    s[result.winner === null ? 'draw' : result.winner === seat ? 'win' : 'lose']++;
+    const key = result.winner === null ? 'draw' : result.winner === seat ? 'win' : 'lose';
+    s[key]++;
+    s.games ||= {};   // eski kayıtlarda yok
+    (s.games[game] ||= empty())[key]++;
   });
-  fs.writeFile(FILE, JSON.stringify(stats), e => e && console.error(e.message));
+  fs.writeFileSync(FILE + '.tmp', JSON.stringify(stats));
+  fs.renameSync(FILE + '.tmp', FILE);
 }
 
 // Telegram initData imza kontrolü
@@ -60,8 +66,8 @@ function verify(initData) {
 }
 
 ludo.attach(server, verify, (r, winner) =>
-  record({ players: r.players.map(p => ({ id: p.uid })) }, { winner }), isOwner, tagOf);
-ciz.attach(io, verify, (players, winner) => record({ players }, { winner }), () => botName, tagOf);
+  record('ludo', { players: r.players.map(p => ({ id: p.uid })) }, { winner }), isOwner, tagOf);
+ciz.attach(io, verify, (players, winner) => record('ciz', { players }, { winner }), () => botName, tagOf);
 
 io.use((socket, next) => {
   const user = verify(socket.handshake.auth.initData || '');
@@ -76,7 +82,7 @@ function broadcast(room) {
   const view = game.view(room.state, room.resigned);
   if (view.over && !room.recorded) {
     room.recorded = true;
-    record(room, view.result);
+    record(room.type, room, view.result);
   }
   for (const id of io.sockets.adapter.rooms.get(room.code) || []) {
     const sock = io.sockets.sockets.get(id);
