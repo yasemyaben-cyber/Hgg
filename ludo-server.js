@@ -74,15 +74,25 @@ function attach(server, verify, onWin, isOwner, tagOf) {
     }
     watch(r);
   }
-  // sırası gelen oyuncu bağlı değilse 30 sn sonra onun yerine oynanır
+  const playing = r => ['roll', 'move'].includes(r.phase);
+  const notice = (r, text) => r.socks.forEach(set => set.forEach(w => w.send(JSON.stringify({ type: 'notice', text }))));
+  // oyun sürerken çıkan oyuncunun 30 sn süresi var, sonra yerine bot oynar
+  function gone(r, p) {
+    r.away ||= new Map();
+    const at = Date.now();
+    r.away.set(p.uid, at);
+    notice(r, `⚠️ ${p.name} oyundan çıktı. 30 saniye içinde dönmezse yerine bot oynayacak.`);
+    setTimeout(() => { if (r.away.get(p.uid) === at && playing(r)) notice(r, `🤖 ${p.name} yerine bot oynuyor.`); }, 30000);
+  }
   function watch(r) {
     const away = ['roll', 'move'].includes(r.phase) && !r.socks.has(r.players[r.turn].uid) && r.socks.size;
     if (!away) { clearTimeout(r.auto); r.auto = null; return; }
+    const left = r.away?.get(r.players[r.turn].uid) ?? Date.now();
     r.auto ||= setTimeout(() => {
       r.auto = null;
       if (r.phase === 'roll') roll(r); else move(r, movable(r)[0], onWin);
       send(r);
-    }, r.phase === 'roll' ? 30000 : 3000);
+    }, Math.max(2000, left + 30000 - Date.now()));
   }
 
   server.on('upgrade', (req, socket, head) => {
@@ -103,11 +113,13 @@ function attach(server, verify, onWin, isOwner, tagOf) {
       }
       if (!r.players.some(p => p.uid === uid)) {
         if (r.phase !== 'lobby' || r.players.length >= MAX) return fail('Oda dolu ya da oyun başlamış.');
-        r.players.push({ uid, name: String(user.first_name || 'Oyuncu').slice(0, 20), color: r.players.length });
+        const color = [...Array(MAX).keys()].find(c => !r.players.some(p => p.color === c));
+        r.players.push({ uid, name: String(user.first_name || 'Oyuncu').slice(0, 20), color });
       }
       if (!r.socks.has(uid)) r.socks.set(uid, new Set());
       r.socks.get(uid).add(ws);
       send(r);
+      if (r.away?.delete(uid) && playing(r)) notice(r, `✅ ${r.players.find(p => p.uid === uid).name} oyuna geri döndü.`);
       if (!(Date.now() - r.greeted < 60000) && isOwner(uid)) {
         r.greeted = Date.now();
         r.socks.forEach(set => set.forEach(w => w.send('{"type":"vip"}')));
@@ -118,7 +130,9 @@ function attach(server, verify, onWin, isOwner, tagOf) {
         try { m = JSON.parse(raw); } catch { return; }
         const seat = r.players.findIndex(p => p.uid === uid);
         if (!m || m.a === 'ping' || seat < 0) return;
-        if (m.a === 'start' && seat === 0) start(r);
+        // odadan bilerek çıkan, oyun sürmüyorsa hemen silinir
+        if (m.a === 'leave' && r.phase === 'lobby') { r.players.splice(seat, 1); r.socks.delete(uid); }
+        else if (m.a === 'start' && seat === 0) start(r);
         else if (m.a === 'roll' && seat === r.turn) roll(r, isOwner(uid) ? m.v : undefined);
         else if (m.a === 'move' && seat === r.turn) move(r, m.i, onWin);
         else if (m.a === 'again' && r.phase === 'over') {
@@ -130,12 +144,16 @@ function attach(server, verify, onWin, isOwner, tagOf) {
       ws.on('close', () => {
         const set = r.socks.get(uid);
         set?.delete(ws);
-        if (set && !set.size) r.socks.delete(uid);
+        if (set && !set.size) {
+          r.socks.delete(uid);
+          const p = r.players.find(p => p.uid === uid);
+          if (p && playing(r)) gone(r, p);
+        }
         send(r);
-        // davet paylaşırken kısa kopmalarda lobiden atma: 60 sn bekle
+        // davet paylaşırken kısa kopmalarda lobiden atma: 30 sn bekle
         setTimeout(() => {
           if (r.phase === 'lobby' && !r.socks.has(uid)) { r.players = r.players.filter(p => p.uid !== uid); send(r); }
-        }, 60000);
+        }, 30000);
       });
     });
   });

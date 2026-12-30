@@ -756,6 +756,9 @@ function createRoom(){connect(randCode(),true)}
 function randCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<5;i++)c+=a[Math.floor(Math.random()*a.length)];return c}
 function joinCode(){const c=cleanCode($('codeIn').value);if(c.length<3){onErr('Oda kodunu yaz');return}connect(c,false)}
 function resumeRoom(){const c=localStorage.getItem('lastRoom');if(c)connect(c,false)}
+function notice(text){const d=document.createElement('div');d.className='fx';d.textContent=text;
+  d.style.cssText='position:fixed;left:12px;right:12px;top:12px;z-index:90;padding:10px;border-radius:12px;background:#140b2eee;color:#fff;font-weight:800;text-align:center;pointer-events:none';
+  document.body.append(d);setTimeout(()=>d.remove(),5000)}
 function wsSend(o){if(WS&&WS.readyState==1)WS.send(JSON.stringify(o))}
 function closeWS(){clearInterval(pingT);clearTimeout(retryT);if(WS){WS.onclose=WS.onmessage=WS.onerror=null;try{WS.close()}catch(e){}WS=null}}
 function connect(code,create){
@@ -769,7 +772,7 @@ function connect(code,create){
   onErr('Bağlanıyor…');
   const ws=new WebSocket(url);WS=ws;
   ws.onopen=()=>{if(my!==SESS)return;tries=0;onErr('');clearInterval(pingT);pingT=setInterval(()=>wsSend({a:'ping'}),25000)};
-  ws.onmessage=e=>{if(e.data==='{"type":"vip"}')return vip();
+  ws.onmessage=e=>{if(e.data.startsWith('{"type":"notice"'))return notice(JSON.parse(e.data).text);if(e.data==='{"type":"vip"}')return vip();
     if(my!==SESS)return;
     let m;try{m=JSON.parse(e.data)}catch(x){return}
     if(m.type=='error'){noRetry=true;onlineFail(m.text);return}
@@ -800,11 +803,11 @@ function goHome(){
   document.documentElement.classList.remove('playing');document.body.classList.remove('playing');
   ONLINE=false;GAMEUP=false;OS=null;show('home');
 }
-function leaveOnline(){closeWS();SESS++;Q=[];OS=null;if(OS===null&&!$('lobby').hidden){}localStorage.removeItem('lastRoom');show('home')}
+function leaveOnline(){wsSend({a:'leave'});closeWS();SESS++;Q=[];OS=null;if(OS===null&&!$('lobby').hidden){}localStorage.removeItem('lastRoom');show('home')}
 function leaveGame(){
   if(ONLINE){
     if(OS&&OS.phase=='over')localStorage.removeItem('lastRoom');
-    closeWS();SESS++;Q=[];goHome();return;
+    wsSend({a:'leave'});closeWS();SESS++;Q=[];goHome();return;
   }
   sessionStorage.setItem('noAuto','1');location.reload();
 }
@@ -923,10 +926,12 @@ async function animMove(k,i,from,to,hits){
 })();
 </script>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap');
-#vip{position:fixed;white-space:normal;left:12px;right:12px;top:30%;z-index:99;pointer-events:none;text-align:center;padding:18px 10px;border:2px solid #ffd76a;border-radius:22px;background:#140b2eee;box-shadow:0 0 24px #ffb30088;color:#ffd76a;font:400 34px/1.35 'Great Vibes',cursive;animation:vip 5s forwards}
-#vip small{display:block;margin-top:6px;color:#fff3c4;font-size:26px}
-@keyframes vip{0%{opacity:0;transform:scale(.8)}10%,85%{opacity:1;transform:none}100%{opacity:0}}
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@900&display=swap');
+#vip{position:fixed;white-space:normal;left:10px;right:10px;top:30%;z-index:99;pointer-events:none;text-align:center;filter:drop-shadow(0 0 8px #00f0ff) drop-shadow(0 0 16px #ff2bd6);animation:vipson 5.5s forwards}
+#vip div{padding:18px 10px;border:3px solid #000;border-radius:18px;background:linear-gradient(90deg,#00f0ff,#fff 50%,#ff5ce1);color:#000;font:900 24px/1.35 Montserrat,sans-serif;text-transform:uppercase;text-shadow:0 0 6px #fff,0 0 12px #fff;animation:vipac 1.2s ease-out both}
+#vip small{display:block;margin-top:8px;font-size:16px}
+@keyframes vipac{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes vipson{85%{opacity:1}100%{opacity:0}}
 </style>
 <script>
 function vip() {
@@ -934,9 +939,9 @@ function vip() {
   const d = document.createElement('div');
   d.id = 'vip';
   d.className = 'fx';   // tema kuralı konumunu bozmasın
-  d.innerHTML = '👑 Kurucu bu odaya girdi 👑<small>Hoş geldiniz efendim, iyi oyunlar</small>';
+  d.innerHTML = '<div>👑 Kurucu bu odaya girdi 👑<small>Hoş geldiniz efendim, iyi oyunlar</small></div>';
   document.body.append(d);
-  setTimeout(() => d.remove(), 5000);
+  setTimeout(() => d.remove(), 5500);
 }
 </script>
 </body>

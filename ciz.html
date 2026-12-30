@@ -418,10 +418,12 @@ for (let i = 0; i < 6; i++) {
 document.body.prepend(sky);
 </script>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap');
-#vip{position:fixed;white-space:normal;left:12px;right:12px;top:30%;z-index:99;pointer-events:none;text-align:center;padding:18px 10px;border:2px solid #ffd76a;border-radius:22px;background:#140b2eee;box-shadow:0 0 24px #ffb30088;color:#ffd76a;font:400 34px/1.35 'Great Vibes',cursive;animation:vip 5s forwards}
-#vip small{display:block;margin-top:6px;color:#fff3c4;font-size:26px}
-@keyframes vip{0%{opacity:0;transform:scale(.8)}10%,85%{opacity:1;transform:none}100%{opacity:0}}
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@900&display=swap');
+#vip{position:fixed;white-space:normal;left:10px;right:10px;top:30%;z-index:99;pointer-events:none;text-align:center;filter:drop-shadow(0 0 8px #00f0ff) drop-shadow(0 0 16px #ff2bd6);animation:vipson 5.5s forwards}
+#vip div{padding:18px 10px;border:3px solid #000;border-radius:18px;background:linear-gradient(90deg,#00f0ff,#fff 50%,#ff5ce1);color:#000;font:900 24px/1.35 Montserrat,sans-serif;text-transform:uppercase;text-shadow:0 0 6px #fff,0 0 12px #fff;animation:vipac 1.2s ease-out both}
+#vip small{display:block;margin-top:8px;font-size:16px}
+@keyframes vipac{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes vipson{85%{opacity:1}100%{opacity:0}}
 </style>
 <script>
 function vip() {
@@ -429,9 +431,9 @@ function vip() {
   const d = document.createElement('div');
   d.id = 'vip';
   d.className = 'fx';   // tema kuralı konumunu bozmasın
-  d.innerHTML = '👑 Kurucu bu odaya girdi 👑<small>Hoş geldiniz efendim, iyi oyunlar</small>';
+  d.innerHTML = '<div>👑 Kurucu bu odaya girdi 👑<small>Hoş geldiniz efendim, iyi oyunlar</small></div>';
   document.body.append(d);
-  setTimeout(() => d.remove(), 5000);
+  setTimeout(() => d.remove(), 5500);
 }
 socket.on('vip', vip);
 </script>
