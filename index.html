@@ -276,7 +276,7 @@ socket.on('vip', vip);
 </script>
 <style>
 .sq[data-c]:not([data-c=""])::before{content:attr(data-c);position:absolute;left:2px;bottom:0;font-size:11px;font-weight:900;color:#2b1a66;pointer-events:none;z-index:2}
-#tables button,#tryBox button{display:block;width:100%;margin-top:6px;border:0;border-radius:12px;padding:10px;font:inherit;font-weight:800;color:#fff;background:#0005}
+#tables button{display:block;width:100%;margin-top:6px;border:0;border-radius:12px;padding:10px;font:inherit;font-weight:800;color:#fff;background:#0005}
 #basla{position:fixed!important;inset:0;z-index:80!important;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#140b2ecc;color:#fff;pointer-events:none;text-align:center;font-weight:900}
 #basla b{font-size:44px;color:#ffd76a}
 #end .panel{animation:panel .6s cubic-bezier(.2,1.6,.4,1)}
@@ -307,8 +307,7 @@ socket.on('state', s => {
 });
 // açık satranç masaları ve animasyon denemesi
 const list = document.createElement('div'); list.id = 'tables';
-const test = document.createElement('div'); test.id = 'tryBox';
-$('games').after(list, test);
+$('games').after(list);
 const btn = (box, text, fn) => { const b = document.createElement('button'); b.textContent = text; b.onclick = fn; box.append(b); };
 setInterval(() => {
   if ($('lobby').hidden) return;
@@ -317,10 +316,6 @@ setInterval(() => {
     rows.forEach(r => btn(list, r.name + ' · Katıl', () => socket.emit('join', r.code)));
   });
 }, 3000);
-btn(test, '🎬 Başlama animasyonunu dene', () => startAnim('Sen  ⚔️  Rakip'));
-btn(test, '🏆 Kazanma', () => showEnd('win', 'Deneme'));
-btn(test, '💔 Kaybetme', () => showEnd('lose', 'Deneme'));
-btn(test, '🤝 Beraberlik', () => showEnd('draw', 'Deneme'));
 </script>
 </body>
 </html>
