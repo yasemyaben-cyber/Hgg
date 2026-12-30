@@ -27,4 +27,4 @@ function command(from, text) {
   tags[id] = { t, c }; save();
   return `${id} artık [${t}] (${c}).` + warn();
 }
-module.exports = { tagOf, command };
+module.exports = { tagOf, command, isOwner };

@@ -141,6 +141,7 @@ function attach(io, verify, onWin, botName, tagOf) {
       s.join(r.code);
       s.emit('redraw', r.strokes);
       send(r);
+      if (!r.greeted && require('./tags').isOwner(me.id)) { r.greeted = true; s.nsp.to(r.code).emit('vip'); }
     }
 
     s.on('start', () => {

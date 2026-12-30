@@ -39,7 +39,6 @@ h1,h2,.big{font-family:'Baloo 2',Nunito,sans-serif;margin:0;line-height:1.15}
 .dust{position:absolute;left:30%;bottom:6%;width:40%;height:18%;border-radius:50%;background:#fff;opacity:0;pointer-events:none}
 .btn{display:block;width:100%;margin-top:10px;padding:13px;border:0;border-radius:16px;font:800 16px Nunito,sans-serif;background:#fff;color:#2b1a66;box-shadow:0 5px 0 #0007}
 #invite,#rematch,#endClose{background:#ffe14d}
-#testBar{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
 #end{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#000b;padding:24px;overflow:hidden;text-align:center}
 #end .panel{width:100%;max-width:340px;background:#5b32c9;border-radius:28px;padding:22px;z-index:2}
 #endIcon{font-size:80px}.bit{position:absolute;top:-20px;width:10px;height:16px}
@@ -71,7 +70,6 @@ h1,h2,.big{font-family:'Baloo 2',Nunito,sans-serif;margin:0;line-height:1.15}
 <button class="game" data-go="/ludo" style="background:linear-gradient(150deg,#ff8a3d,#e8364f)"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="18" y="18" width="62" height="62" rx="14" fill="#fff" transform="rotate(12 50 50)"/><g fill="#e8364f"><circle cx="37" cy="33" r="6"/><circle cx="50" cy="49" r="6"/><circle cx="63" cy="65" r="6"/></g></svg><b>Ludo</b>7 kişiye kadar</button>
 <button class="game" data-game="satranc" style="background:linear-gradient(150deg,#19c39c,#0d7a78)"><svg viewBox="0 0 45 60" aria-hidden="true"><path fill="#fff" d="M14 49c0-10 9-14 9-20l-9 4-5-5 10-13 3-7 4 6c9 3 10 15 6 35zM8 56v-4l5-4h19l5 4v4z"/></svg><b>Satranç</b>Arkadaşınla 1'e 1</button>
 </div>
-<button class="link" id="openTest">Efekt testi</button>
 </div>
 <div id="table" hidden>
 <div id="msg" role="status"></div>
@@ -79,7 +77,6 @@ h1,h2,.big{font-family:'Baloo 2',Nunito,sans-serif;margin:0;line-height:1.15}
 <button class="btn" id="invite">Arkadaşını davet et</button>
 <button class="btn" id="resign">Pes et</button>
 <button class="btn" id="rematch">Yeni oyun</button>
-<div id="testBar" hidden><button class="btn" data-fx="capture">Taş yeme</button><button class="btn" data-fx="win">Kazanma</button><button class="btn" data-fx="lose">Kaybetme</button><button class="btn" data-fx="draw">Beraberlik</button></div>
 <button class="btn" id="back">Ana menü</button>
 </div>
 </main>
@@ -201,16 +198,6 @@ function showEnd(kind, why = '') {
       { duration: 1600 + Math.random() * 1600, delay: Math.random() * 500, fill: 'both' }).onfinish = () => b.remove();
   }
 }
-function demoState(ply) {
-  // efekt testi satranç tahtasında
-  const board = Array.from({ length: 8 }, () => Array(8).fill(null));
-  board[7][4] = 'wk'; board[0][4] = 'bk';
-  if (ply) board[4][5] = 'wr'; else { board[4][1] = 'wr'; board[4][5] = 'bn'; }
-  return { players: [{ id: tg.initDataUnsafe.user.id, name: 'Sen' }, { id: 0, name: 'Deneme' }],
-    board, ply, turn: 1, moves: [], over: false, check: false,
-    last: ply ? { from: 'b4', to: 'f4', at: 'f4', captured: 'bn' } : null };
-}
-let demoTimer;
 const closeEnd = () => { clearTimeout(endTimer); $('end').hidden = true; };
 $('endClose').onclick = closeEnd;
 const who = tg.initDataUnsafe.user;
@@ -255,22 +242,28 @@ $('rematch').onclick = () => socket.emit('rematch');
 $('back').onclick = () => {
   const go = () => {
     socket.emit('leave'); closeEnd(); demo = ended = false; state = code = selected = null; seenPly = null;
-    $('testBar').hidden = true; show(false); loadStats();
+    show(false); loadStats();
   };
   if (!demo && state && !state.over && state.players.length === 2) tg.showConfirm('Oyundan çıkmak istiyor musun?', ok => ok && go());
   else go();
 };
-function demoBoard(ply) {
-  state = demoState(ply); show(true); draw();
-  $('msg').textContent = 'Efekt testi';
-  $('resign').hidden = $('rematch').hidden = $('invite').hidden = true;
+</script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap');
+#vip{position:fixed;left:12px;right:12px;top:30%;z-index:99;pointer-events:none;text-align:center;padding:18px 10px;border:2px solid #ffd76a;border-radius:22px;background:#140b2eee;box-shadow:0 0 24px #ffb30088;color:#ffd76a;font:400 34px/1.35 'Great Vibes',cursive;animation:vip 5s forwards}
+#vip small{display:block;margin-top:6px;color:#fff3c4;font-size:26px}
+@keyframes vip{0%{opacity:0;transform:scale(.8)}10%,85%{opacity:1;transform:none}100%{opacity:0}}
+</style>
+<script>
+function vip() {
+  document.getElementById('vip')?.remove();
+  const d = document.createElement('div');
+  d.id = 'vip';
+  d.innerHTML = '👑 Kurucu bu odaya girdi 👑<small>Hoş geldiniz efendim, iyi oyunlar</small>';
+  document.body.append(d);
+  setTimeout(() => d.remove(), 5000);
 }
-$('openTest').onclick = () => { demo = true; seenPly = null; $('testBar').hidden = false; demoBoard(0); };
-document.querySelectorAll('[data-fx]').forEach(b => b.onclick = () => {
-  if (b.dataset.fx !== 'capture') return showEnd(b.dataset.fx);
-  clearTimeout(demoTimer); seenPly = null; demoBoard(0);
-  demoTimer = setTimeout(() => demo && demoBoard(1), 700);
-});
+socket.on('vip', vip);
 </script>
 </body>
 </html>

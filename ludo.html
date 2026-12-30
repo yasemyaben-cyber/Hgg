@@ -769,7 +769,7 @@ function connect(code,create){
   onErr('Bağlanıyor…');
   const ws=new WebSocket(url);WS=ws;
   ws.onopen=()=>{if(my!==SESS)return;tries=0;onErr('');clearInterval(pingT);pingT=setInterval(()=>wsSend({a:'ping'}),25000)};
-  ws.onmessage=e=>{
+  ws.onmessage=e=>{if(e.data==='{"type":"vip"}')return vip();
     if(my!==SESS)return;
     let m;try{m=JSON.parse(e.data)}catch(x){return}
     if(m.type=='error'){noRetry=true;onlineFail(m.text);return}
@@ -921,6 +921,22 @@ async function animMove(k,i,from,to,hits){
   const skip=sessionStorage.getItem('noAuto');sessionStorage.removeItem('noAuto');
   if(sp&&!skip)connect(sp,true);
 })();
+</script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap');
+#vip{position:fixed;left:12px;right:12px;top:30%;z-index:99;pointer-events:none;text-align:center;padding:18px 10px;border:2px solid #ffd76a;border-radius:22px;background:#140b2eee;box-shadow:0 0 24px #ffb30088;color:#ffd76a;font:400 34px/1.35 'Great Vibes',cursive;animation:vip 5s forwards}
+#vip small{display:block;margin-top:6px;color:#fff3c4;font-size:26px}
+@keyframes vip{0%{opacity:0;transform:scale(.8)}10%,85%{opacity:1;transform:none}100%{opacity:0}}
+</style>
+<script>
+function vip() {
+  document.getElementById('vip')?.remove();
+  const d = document.createElement('div');
+  d.id = 'vip';
+  d.innerHTML = '👑 Kurucu bu odaya girdi 👑<small>Hoş geldiniz efendim, iyi oyunlar</small>';
+  document.body.append(d);
+  setTimeout(() => d.remove(), 5000);
+}
 </script>
 </body>
 </html>
