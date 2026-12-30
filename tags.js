@@ -9,7 +9,7 @@ catch (e) { if (e.code !== 'ENOENT') { console.error('tags.json okunamadı:', e.
 const save = () => { fs.writeFileSync(FILE + '.tmp', JSON.stringify(tags)); fs.renameSync(FILE + '.tmp', FILE); };
 const warn = () => process.env.RAILWAY_ENVIRONMENT_NAME && !process.env.RAILWAY_VOLUME_MOUNT_PATH
   ? '\n⚠️ Volume bağlı değil: yeniden deploy edilince etiketler silinir.' : '';
-const isOwner = id => !!process.env.OWNER_ID && String(id) === process.env.OWNER_ID.trim();
+const isOwner = id => (process.env.OWNER_ID || '').split(/[\s,;]+/).includes(String(id));   // birden fazla ID: 111,222
 const tagOf = id => tags[id] || (isOwner(id) ? { t: 'KURUCU', c: 'mavi' } : null);
 const HELP = 'Etiket ver: /tag ID renk İsim\nÖrnek: /tag 123456789 pembe VIP\nRenkler: mavi, pembe, mor, kırmızı\nSil: /tagsil ID\nListe: /taglar\nKişi kendi ID’sini bota /id yazarak öğrenir.';
 

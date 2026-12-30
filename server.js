@@ -19,7 +19,7 @@ app.get('/ludo', (req, res) => res.sendFile(__dirname + '/ludo.html'));
 app.get('/config', (req, res) => res.json({ bot: botName, app: '',
   owner: isOwner(verify(String(req.query.init || ''))?.id),
   tag: tagOf(verify(String(req.query.init || ''))?.id) }));
-const isOwner = id => !!process.env.OWNER_ID && String(id) === process.env.OWNER_ID.trim();
+const isOwner = id => (process.env.OWNER_ID || '').split(/[\s,;]+/).includes(String(id));   // birden fazla ID: 111,222
 app.get('/ciz', (req, res) => res.sendFile(__dirname + '/ciz.html'));
 app.get('/', (req, res) => res.sendFile(__dirname + '/index.html'));
 const server = http.createServer(app);
