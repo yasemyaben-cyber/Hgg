@@ -111,7 +111,7 @@ io.on('connection', socket => {
     socket.roomCode = room.code;
     socket.join(room.code);
     broadcast(room);
-    if (!room.greeted && require('./tags').isOwner(me.id)) { room.greeted = true; io.to(room.code).emit('vip'); }
+    if (!(Date.now() - room.greeted < 60000) && require('./tags').isOwner(me.id)) { room.greeted = Date.now(); io.to(room.code).emit('vip'); }
   }
 
   socket.on('create', type => {

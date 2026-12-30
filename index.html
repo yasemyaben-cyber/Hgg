@@ -250,7 +250,7 @@ $('back').onclick = () => {
 </script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap');
-#vip{position:fixed;left:12px;right:12px;top:30%;z-index:99;pointer-events:none;text-align:center;padding:18px 10px;border:2px solid #ffd76a;border-radius:22px;background:#140b2eee;box-shadow:0 0 24px #ffb30088;color:#ffd76a;font:400 34px/1.35 'Great Vibes',cursive;animation:vip 5s forwards}
+#vip{position:fixed;white-space:normal;left:12px;right:12px;top:30%;z-index:99;pointer-events:none;text-align:center;padding:18px 10px;border:2px solid #ffd76a;border-radius:22px;background:#140b2eee;box-shadow:0 0 24px #ffb30088;color:#ffd76a;font:400 34px/1.35 'Great Vibes',cursive;animation:vip 5s forwards}
 #vip small{display:block;margin-top:6px;color:#fff3c4;font-size:26px}
 @keyframes vip{0%{opacity:0;transform:scale(.8)}10%,85%{opacity:1;transform:none}100%{opacity:0}}
 </style>
@@ -259,6 +259,7 @@ function vip() {
   document.getElementById('vip')?.remove();
   const d = document.createElement('div');
   d.id = 'vip';
+  d.className = 'fx';   // tema kuralı konumunu bozmasın
   d.innerHTML = '👑 Kurucu bu odaya girdi 👑<small>Hoş geldiniz efendim, iyi oyunlar</small>';
   document.body.append(d);
   setTimeout(() => d.remove(), 5000);

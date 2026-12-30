@@ -108,8 +108,8 @@ function attach(server, verify, onWin, isOwner, tagOf) {
       if (!r.socks.has(uid)) r.socks.set(uid, new Set());
       r.socks.get(uid).add(ws);
       send(r);
-      if (!r.greeted && isOwner(uid)) {
-        r.greeted = true;
+      if (!(Date.now() - r.greeted < 60000) && isOwner(uid)) {
+        r.greeted = Date.now();
         r.socks.forEach(set => set.forEach(w => w.send('{"type":"vip"}')));
       }
 
