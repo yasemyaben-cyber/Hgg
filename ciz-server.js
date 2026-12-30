@@ -10,11 +10,11 @@ const PICK = 15, DRAW = 80, SHOW = 5;
 const LINK = /(https?|tg):\/\/|www\.|(t|telegram)\s*\.\s*me\b|[\p{L}\d-]{2,}(\s*(\[\.\]|\(\.\))\s*|\.|\s+\.\s*|\s+nokta\s+)(com|net|org|info|io|gg|xyz|me|co|tr|ru|app|dev|site|online|shop|link|ly|tv|cc|biz|club|top|live)(?![\p{L}\d])/iu;
 const hasLink = t => LINK.test(t.normalize('NFKC').replace(/[\u200B-\u200F\u2060\uFEFF]/g, ''));
 // izin verilen oda ayarları (ilk değer varsayılan değil, d alanı varsayılan)
-const LIST = { mode: ['round', 'score'], max: [4, 6, 10], access: ['invite', 'public'] };
+const LIST = { mode: ['round', 'score'], max: [4, 6, 10, 20, 30], access: ['invite', 'public'] };
 // elle yazılan sayılar sınırlar içine çekilir: [en az, en çok, varsayılan]
 const NUMBER = { rounds: [1, 200, 10], target: [10, 1000, 100] };
 const settings = raw => Object.fromEntries([
-  ...Object.entries(LIST).map(([k, list]) => [k, list.includes(raw?.[k]) ? raw[k] : k === 'max' ? 10 : list[0]]),
+  ...Object.entries(LIST).map(([k, list]) => [k, list.includes(raw?.[k]) ? raw[k] : k === 'max' ? 30 : list[0]]),
   ...Object.entries(NUMBER).map(([k, [min, max, d]]) => [k, Number(raw?.[k]) ? Math.min(max, Math.max(min, Math.round(Number(raw[k])))) : d])
 ]);
 // bilme sırasına göre puan: 1. 5, 2. 4, 3. 3 ...
@@ -151,6 +151,13 @@ function attach(io, verify, onWin, botName, tagOf) {
       turn(r);
     });
     s.on('pick', i => { if (player() && r.phase === 'pick' && r.drawer === me.id && r.choices[i]) draw(r, r.choices[i]); });
+
+    // sıra bir sonrakine geçer, el sayısı harcanmaz
+    s.on('pass', () => {
+      if (!player() || r.phase !== 'pick' || r.drawer !== me.id) return;
+      say(r, `${me.name} çizmek istemedi.`, 'info', r.code);
+      r.turns--; turn(r);
+    });
 
     // çizgi: [x1,y1,x2,y2,renk,kalınlık,hareketNo], koordinatlar 0..1
     s.on('line', l => {

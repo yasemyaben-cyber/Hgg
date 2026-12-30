@@ -142,7 +142,7 @@ function line([x1, y1, x2, y2, c, w]) {
   g.beginPath(); g.moveTo(x1 * 800, y1 * 600); g.lineTo(x2 * 800, y2 * 600); g.stroke();
 }
 
-const opt = { mode: 'round', rounds: 10, target: 100, max: 10, access: 'invite' };
+const opt = { mode: 'round', rounds: 10, target: 100, max: 30, access: 'invite' };
 let screen = 'home';
 const view = (...kids) => { $('menu').hidden = false; $('view').replaceChildren(logo(), ...kids); $('view').className = screen !== seen ? 'pop' : ''; seen = screen; };
 let seen;
@@ -169,7 +169,7 @@ function setup() {
   view(group('Oyun nasıl bitsin?', 'mode', [['round', 'El sayısı'], ['score', 'Puan hedefi']]),
     opt.mode === 'round' ? number('Toplam kaç el oynansın? (1-200)', 'rounds', 1, 200)
       : number('Kaç puanda bitsin? (10-1000)', 'target', 10, 1000),
-    group('En fazla kişi', 'max', [[4, '4'], [6, '6'], [10, '10']]),
+    group('En fazla kişi', 'max', [[6, '6'], [10, '10'], [20, '20'], [30, '30']]),
     group('Kimler katılabilir?', 'access', [['invite', '🔒 Sadece davet'], ['public', '🌍 Herkes']]),
     big('Odayı kur', () => socket.emit('create', opt), 'go'), big('‹ Geri', () => home()));
 }
@@ -260,7 +260,7 @@ socket.on('state', s => {
   if (!drawing()) $('loupe').hidden = true;
   const box = $('cover'); box.replaceChildren(); box.hidden = live;
   if (s.phase === 'pick') {
-    if (s.drawer === s.you) { box.append('Ne çizeceksin?'); s.choices.forEach((w, i) => button(box, w, () => socket.emit('pick', i))); }
+    if (s.drawer === s.you) { box.append('Ne çizeceksin?'); s.choices.forEach((w, i) => button(box, w, () => socket.emit('pick', i))); button(box, 'Çizmek istemiyorum', () => socket.emit('pass')); }
     else box.append(`✏️ ${drawer} kelime seçiyor…`);
   } else if (!live) {
     const best = Math.max(...s.players.map(p => p.score)), n = s.players.filter(p => p.on).length;
