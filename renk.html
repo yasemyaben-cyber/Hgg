@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Renk Kapmaca</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+:root{--ink:#140b2e;--r:#ff4d5e;--y:#ffbe1a;--g:#17b978;--b:#3d7bff}
+body{margin:0 auto;max-width:560px;height:var(--tg-viewport-height,100dvh);display:flex;flex-direction:column;color:#fff;font:600 14px Nunito,system-ui,sans-serif;background:linear-gradient(165deg,#3b1d72,#140b2e 70%);overflow:hidden}
+button{font:800 15px Nunito,system-ui,sans-serif;border:3px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);padding:11px 14px;box-shadow:0 4px 0 var(--ink)}
+button:active:not(:disabled){transform:translateY(4px);box-shadow:none}button:disabled{opacity:.45}
+.go{background:var(--g);color:#fff}.hot{background:var(--y)}.bad{background:var(--r);color:#fff}
+#menu{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:20px;text-align:center}
+#menu h1{margin:12px 0;font:800 40px 'Baloo 2',sans-serif;text-shadow:0 5px 0 var(--ink)}
+#menu h1 span:nth-child(1){color:#ffbe1a}#menu h1 span:nth-child(2){color:#4dffc3}
+#menu button{font-size:18px;padding:15px;flex:none}#menu .room{text-align:left;font-size:15px}#menu small{display:block;opacity:.7}
+#table{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:8px}
+#bar{display:flex;gap:8px;align-items:center}#bar button{padding:6px 12px}
+#info{flex:1;text-align:center;font:800 18px 'Baloo 2',sans-serif}
+#players{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.p{min-width:0;border-radius:12px;background:#ffffff1c;padding:4px 2px;text-align:center;border:3px solid transparent;font-size:11px}
+.p b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.p i{display:block;font:800 18px 'Baloo 2',sans-serif;font-style:normal}
+.p.now{border-color:var(--y);background:#ffbe1a40}.p.off{opacity:.45}.p em{display:block;font-style:normal;font-size:9px;color:#5ee7ff;overflow:hidden;white-space:nowrap}
+#felt{flex:1;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
+#piles{display:flex;gap:22px;align-items:center}
+.card{flex:none;width:62px;height:92px;padding:0;border:4px solid #fff;border-radius:12px;background:var(--ink);color:#fff;box-shadow:0 3px 8px #0008;font:800 30px 'Baloo 2',sans-serif;display:grid;place-items:center;text-shadow:0 2px 0 #0006}
+.card.r{background:var(--r)}.card.y{background:var(--y)}.card.g{background:var(--g)}.card.b{background:var(--b)}
+.card.w{background:conic-gradient(var(--r) 25%,var(--y) 0 50%,var(--g) 0 75%,var(--b) 0)}
+.card:disabled{opacity:1}
+#deck{background:repeating-linear-gradient(45deg,#6a2cf5 0 8px,#4a1fb0 0 16px);font-size:15px}
+#color{padding:3px 14px;border-radius:99px;border:2px solid #fff;font-weight:800}
+#log{min-height:20px;font-weight:800;color:#ffe9a8}
+#acts{display:flex;gap:8px;justify-content:center;min-height:50px}
+#hand{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;max-height:34vh;overflow-y:auto;padding:12px 2px 6px}
+#hand .card{filter:brightness(.6)}#hand .card.ok{filter:none;transform:translateY(-8px);box-shadow:0 0 0 3px #fff9,0 8px 12px #000a}
+#cover{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0f0826ee;padding:24px;text-align:center;font:800 22px 'Baloo 2',sans-serif}
+#cover button{min-width:220px}
+.swatches{display:grid;grid-template-columns:1fr 1fr;gap:12px}.swatches button{min-width:0!important;width:110px;height:90px;color:#fff}
+#toast{position:fixed;left:12px;right:12px;top:12px;z-index:40;padding:11px;border-radius:12px;background:#000d;text-align:center;font-weight:800}
+.vip{position:fixed;left:0;right:0;top:30%;z-index:99;pointer-events:none;text-align:center;padding:16px;background:#3a0606e6;color:#ff8a8a;font:800 24px 'Baloo 2',sans-serif}
+</style>
+</head>
+<body>
+<div id="menu"></div>
+<div id="table" hidden>
+  <div id="bar"><button id="quit" aria-label="Odadan çık">‹</button><div id="info"></div><button id="mute" aria-label="Ses">🔊</button></div>
+  <div id="players"></div>
+  <div id="felt"></div>
+  <div id="log" role="status" style="text-align:center"></div>
+  <div id="acts"></div>
+  <div id="hand"></div>
+</div>
+<div id="cover" hidden></div>
+<div id="toast" hidden></div>
+<script>
+const tg = Telegram.WebApp; tg.ready(); tg.expand(); tg.disableVerticalSwipes?.();
+const $ = id => document.getElementById(id);
+const socket = io('/renk', { auth: { initData: tg.initData } });
+const NAMES = { r: 'Kırmızı', y: 'Sarı', g: 'Yeşil', b: 'Mavi' };
+const FACE = { skip: '⊘', rev: '⇄', d2: '+2', wild: '★', d4: '+4' };
+let st = null, code = new URLSearchParams(location.search).get('room'), screen = 'home', ends = 0, seen = null, toastTimer, audio, sound = true;
+
+const el = (tag, cls = '', text = '') => { const d = document.createElement(tag); d.className = cls; d.textContent = text; return d; };
+function button(box, label, fn, cls = '', on = true) {
+  const b = el('button', cls, label); b.type = 'button'; b.onclick = fn; b.disabled = !on; box.append(b); return b;
+}
+const card = (k, tag = 'div') => el(tag, 'card ' + (k.c || 'w'), FACE[k.v] || k.v);
+function toast(text) {
+  $('toast').textContent = text; $('toast').hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 3500);
+}
+function beep(freq) {
+  if (!sound || !audio) return;
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = 'triangle'; o.frequency.value = freq; v.gain.setValueAtTime(.15, t); v.gain.exponentialRampToValueAtTime(.001, t + .2);
+  o.connect(v).connect(audio.destination); o.start(t); o.stop(t + .22);
+}
+addEventListener('pointerdown', () => { const A = window.AudioContext || window.webkitAudioContext; if (A) { audio ||= new A(); audio.resume(); } });
+$('mute').onclick = () => { sound = !sound; $('mute').textContent = sound ? '🔊' : '🔇'; };
+
+/* ---------- menü ---------- */
+function menu(...kids) {
+  $('table').hidden = $('cover').hidden = true; $('menu').hidden = false;
+  const title = el('h1'); title.append(el('span', '', 'RENK '), el('span', '', 'KAPMACA'));
+  $('menu').replaceChildren(title, ...kids);
+}
+function home() {
+  screen = 'home'; st = null; seen = null;
+  menu();
+  const box = $('menu');
+  button(box, '🔍 Odalar', list, 'hot');
+  button(box, '➕ Oda Kur', () => socket.emit('create'), 'go');
+  button(box, '‹ Oyun Salonu', () => location.href = '/' + location.hash);
+}
+function list() {
+  screen = 'list';
+  socket.emit('rooms', rooms => {
+    if (screen !== 'list') return;
+    menu();
+    const box = $('menu');
+    if (!rooms.length) box.append(el('p', '', 'Şu an açık oda yok. İlk odayı sen kur!'));
+    rooms.forEach(r => {
+      const b = button(box, `${r.host} odası · ${r.count}/${r.max}`, () => socket.emit('enter', r.code), 'room');
+      b.append(el('small', '', r.playing ? 'Oyunda' : r.count >= r.max ? 'Dolu' : 'Bekliyor, katılmak için dokun'));
+    });
+    button(box, '‹ Geri', home);
+  });
+}
+setInterval(() => screen === 'list' && list(), 4000);
+
+/* ---------- masa ---------- */
+const nameOf = id => id === st.you ? 'Sen' : st.players.find(p => p.id === id)?.name || 'Oyuncu';
+function story(e) {
+  if (!e) return '';
+  const who = nameOf(e.by), v = e.victim != null ? nameOf(e.victim) : '';
+  return { draw: `${who}: kart çekildi`, pass: `${who}: pas`, skip: `${who}: sıra atlatma`, rev: `${who}: yön değişti`,
+    d2: `${who}: +2, ${v} 2 kart aldı`, d4: `${who}: +4, ${v} 4 kart aldı`, tek: `${who}: TEK!`,
+    catch: `${who} yakaladı! ${v} 2 ceza kartı aldı` }[e.type] || `${who}: kart atıldı`;
+}
+function pickColor(id) {
+  const box = $('cover'); box.replaceChildren('Renk seç'); box.hidden = false;
+  const grid = el('div', 'swatches'); box.append(grid);
+  Object.entries(NAMES).forEach(([c, name]) => {
+    button(grid, name, () => { box.hidden = true; socket.emit('play', id, c); }).style.background = `var(--${c})`;
+  });
+  button(box, 'Vazgeç', () => box.hidden = true);
+}
+function invite() {
+  tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(st.link) + '&text=' + encodeURIComponent('Gel Renk Kapmaca oynayalım!'));
+}
+function draw() {
+  screen = 'room';
+  $('menu').hidden = true; $('table').hidden = false; $('cover').hidden = true;
+  const s = st, lobby = s.phase === 'lobby', mine = s.phase === 'play' && s.turn === s.you;
+  $('info').textContent = lobby ? `Oda ${s.players.length}/${s.max}` : s.phase === 'over' ? 'Oyun bitti' : mine ? 'SIRA SENDE' : `Sıra: ${nameOf(s.turn)}`;
+  $('players').replaceChildren(...s.players.map(p => {
+    const d = el('div', 'p' + (s.phase === 'play' && p.id === s.turn ? ' now' : '') + (p.on ? '' : ' off'));
+    d.append(el('b', '', nameOf(p.id)), el('i', '', lobby ? (p.id === s.host ? '👑' : '✓') : `🂠 ${p.cards}`));
+    if (p.tag) d.append(el('em', '', `[${p.tag.t}]`));
+    return d;
+  }));
+  const felt = $('felt'), acts = $('acts'), hand = $('hand');
+  felt.replaceChildren(); acts.replaceChildren(); hand.replaceChildren();
+  if (lobby) {
+    $('log').textContent = '';
+    felt.append(el('p', '', s.host !== s.you ? 'Kurucunun başlatması bekleniyor.' : s.players.length < 2 ? 'Başlamak için en az 2 oyuncu gerekli.' : 'Hazırsan oyunu başlat.'));
+    button(acts, '➕ Davet et', invite);
+    if (s.host === s.you) button(acts, '▶ Oyunu başlat', () => socket.emit('start'), 'go', s.players.filter(p => p.on).length > 1);
+    return;
+  }
+  const piles = el('div'); piles.id = 'piles';
+  const deck = button(piles, 'ÇEK', () => socket.emit('draw'), 'card', mine && s.drawn === null); deck.id = 'deck';
+  piles.append(card(s.top));
+  const color = el('div', '', `${NAMES[s.color]} ${s.dir === 1 ? '→' : '←'}`); color.id = 'color'; color.style.background = `var(--${s.color})`;
+  const clock = el('div'); clock.id = 'clock';
+  felt.append(piles, color, clock);
+  $('log').textContent = story(s.event);
+  if (s.canSay) button(acts, 'TEK!', () => socket.emit('tek'), 'hot');
+  if (s.canCatch) button(acts, 'Yakala!', () => socket.emit('catch'), 'bad');
+  if (s.drawn !== null) button(acts, 'Pas', () => socket.emit('pass'));
+  const order = { r: 0, y: 1, g: 2, b: 3 };
+  [...s.hand].sort((a, b) => (order[a.c] ?? 4) - (order[b.c] ?? 4) || a.v.localeCompare(b.v)).forEach(k => {
+    const ok = s.playable.includes(k.id), b = card(k, 'button');
+    b.disabled = !ok; if (ok) b.classList.add('ok');
+    b.onclick = () => k.c ? socket.emit('play', k.id) : pickColor(k.id);
+    hand.append(b);
+  });
+  if (s.phase === 'over') {
+    const box = $('cover'); box.replaceChildren(s.winner === s.you ? '🏆 Kazandın!' : `🏆 ${nameOf(s.winner)} kazandı!`); box.hidden = false;
+    if (s.host === s.you) button(box, '🔁 Yeni oyun', () => socket.emit('start'), 'go', s.players.filter(p => p.on).length > 1);
+    else box.append(el('small', '', 'Yeni oyunu kurucu başlatır.'));
+    button(box, 'Odadan çık', quit);
+  }
+}
+function quit() { socket.emit('leave'); code = null; home(); }
+$('quit').onclick = () => st?.phase === 'play' ? tg.showConfirm('Oyundan çıkarsan mağlup sayılırsın. Çıkılsın mı?', ok => ok && quit()) : quit();
+
+socket.on('state', s => {
+  const fresh = s.event && s.event.seq !== seen, wasMine = st?.phase === 'play' && st.turn === st.you;
+  st = s; code = s.code; ends = Date.now() + (s.left || 0) * 1000; seen = s.event?.seq ?? null;
+  draw();
+  if (fresh) beep(s.event.type === 'catch' ? 200 : 440);
+  if (!wasMine && s.phase === 'play' && s.turn === s.you) { beep(880); tg.HapticFeedback?.impactOccurred('medium'); }
+});
+setInterval(() => { const c = $('clock'); if (c) c.textContent = st?.phase === 'play' ? `⏱ ${Math.max(0, Math.ceil((ends - Date.now()) / 1000))}` : ''; }, 250);
+socket.on('connect', () => code ? socket.emit('enter', code) : home());
+socket.on('connect_error', () => toast('Bağlanılamadı. Oyunu botun düğmesinden aç.'));
+socket.on('disconnect', () => toast('Bağlantı koptu, yeniden deneniyor…'));
+socket.on('problem', t => { code = null; home(); toast(t); });
+socket.on('vip', () => {
+  const d = el('div', 'vip', '👑 Kurucu Bu Odaya Girdi 👑'); document.body.append(d); setTimeout(() => d.remove(), 5000);
+});
+tg.BackButton.onClick(() => {
+  if (screen === 'room') $('quit').click();
+  else if (screen === 'list') home();
+  else location.href = '/' + location.hash;
+});
+tg.BackButton.show();
+</script>
+</body>
+</html>

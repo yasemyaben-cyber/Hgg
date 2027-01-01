@@ -60,7 +60,7 @@ h1,h2,.big{font-family:'Baloo 2',Nunito,sans-serif;margin:0;line-height:1.15}
 <div id="lobby">
 <section id="profile">
 <div class="me"><div id="avatar"></div><div><h1 id="pname">Oyuncu</h1><div id="rank">Çaylak</div></div></div>
-<div id="tabs"><button data-stat="all" aria-pressed="true">Tümü</button><button data-stat="satranc" aria-pressed="false">Satranç</button><button data-stat="ludo" aria-pressed="false">Ludo</button><button data-stat="ciz" aria-pressed="false">Çiz</button></div>
+<div id="tabs"><button data-stat="all" aria-pressed="true">Tümü</button><button data-stat="satranc" aria-pressed="false">Satranç</button><button data-stat="ludo" aria-pressed="false">Ludo</button><button data-stat="ciz" aria-pressed="false">Çiz</button><button data-stat="renk" aria-pressed="false">Renk</button></div>
 <div class="stats"><div><b id="swin">0</b>Galibiyet</div><div><b id="slose">0</b>Mağlubiyet</div><div><b id="sdraw">0</b>Beraberlik</div></div>
 <div class="bar"><i id="fill"></i></div><div id="rate">Henüz oyun oynamadın.</div>
 </section>
@@ -69,6 +69,7 @@ h1,h2,.big{font-family:'Baloo 2',Nunito,sans-serif;margin:0;line-height:1.15}
 <button class="game wide" data-go="/ciz"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="8" y="14" width="76" height="66" rx="10" fill="#fff"/><path d="M18 62q12-42 26-18t30-16" fill="none" stroke="#ff3d71" stroke-width="7" stroke-linecap="round"/><path d="M60 76l26-40 12 8-26 40-14 7z" fill="#ffe14d"/></svg><b>Çiz Bil</b>Çiz, tahmin et, yarış. 2-10 kişi</button>
 <button class="game" data-go="/ludo" style="background:linear-gradient(150deg,#ff8a3d,#e8364f)"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="18" y="18" width="62" height="62" rx="14" fill="#fff" transform="rotate(12 50 50)"/><g fill="#e8364f"><circle cx="37" cy="33" r="6"/><circle cx="50" cy="49" r="6"/><circle cx="63" cy="65" r="6"/></g></svg><b>Ludo</b>7 kişiye kadar</button>
 <button class="game" data-game="satranc" style="background:linear-gradient(150deg,#19c39c,#0d7a78)"><svg viewBox="0 0 45 60" aria-hidden="true"><path fill="#fff" d="M14 49c0-10 9-14 9-20l-9 4-5-5 10-13 3-7 4 6c9 3 10 15 6 35zM8 56v-4l5-4h19l5 4v4z"/></svg><b>Satranç</b>Arkadaşınla 1'e 1</button>
+<button class="game wide" data-go="/renk" style="background:linear-gradient(135deg,#8e3df5,#e0358a)"><svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#fff" stroke-width="4"><rect x="14" y="26" width="36" height="54" rx="7" fill="#ff4d5e" transform="rotate(-18 32 53)"/><rect x="32" y="18" width="36" height="54" rx="7" fill="#ffbe1a" transform="rotate(-2 50 45)"/><rect x="50" y="24" width="36" height="54" rx="7" fill="#17b978" transform="rotate(16 68 51)"/></g></svg><b>Renk Kapmaca</b>Kartlarını ilk sen bitir. 2-10 kişi</button>
 </div>
 </div>
 <div id="table" hidden>

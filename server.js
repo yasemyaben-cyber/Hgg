@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const { Server } = require('socket.io');
 const chess = require('./chess-game');
 const ciz = require('./ciz-server');
+const renk = require('./renk-server');
 const { tagOf, command } = require('./tags');
 
 const TOKEN = process.env.BOT_TOKEN;
@@ -21,6 +22,7 @@ app.get('/config', (req, res) => res.json({ bot: botName, app: '',
   tag: tagOf(verify(String(req.query.init || ''))?.id) }));
 const isOwner = id => (process.env.OWNER_ID || '').split(/[\s,;]+/).includes(String(id));   // birden fazla ID: 111,222
 app.get('/ciz', (req, res) => res.sendFile(__dirname + '/ciz.html'));
+app.get('/renk', (req, res) => res.sendFile(__dirname + '/renk.html'));
 app.get('/', (req, res) => res.sendFile(__dirname + '/index.html'));
 const server = http.createServer(app);
 const io = new Server(server);
@@ -68,6 +70,7 @@ function verify(initData) {
 ludo.attach(server, verify, (r, winner) =>
   record('ludo', { players: r.players.map(p => ({ id: p.uid })) }, { winner }), isOwner, tagOf);
 ciz.attach(io, verify, (players, winner) => record('ciz', { players }, { winner }), () => botName, tagOf);
+renk.attach(io, verify, (players, winner) => record('renk', { players }, { winner }), () => botName, tagOf);
 
 io.use((socket, next) => {
   const user = verify(socket.handshake.auth.initData || '');
@@ -226,6 +229,7 @@ async function bot() {
         const url = !code ? URL_
           : code.startsWith('ludo_') ? `${URL_}/ludo?room=${encodeURIComponent(code.slice(5))}`
           : code.startsWith('ciz_') ? `${URL_}/ciz?room=${encodeURIComponent(code.slice(4))}`
+          : code.startsWith('renk_') ? `${URL_}/renk?room=${encodeURIComponent(code.slice(5))}`
           : `${URL_}/?room=${encodeURIComponent(code)}`;
         await tg('sendMessage', {
           chat_id: m.chat.id,
